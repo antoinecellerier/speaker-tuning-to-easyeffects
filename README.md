@@ -113,10 +113,7 @@ PipeWire filter-chain, with no GUI and no extra daemon. See
 ### If the script can't find your tuning
 
 [Getting your tuning file](docs/getting-the-tuning-file.md) says where else to
-find it. On FreeBSD, the automatic lookup reads the codec IDs from
-`dev.hdacc`/`dev.hdaa` sysctls rather than `/proc/asound`; see
-[Picking the XML by hand](docs/getting-the-xml.md#picking-the-xml-by-hand) to
-check them yourself.
+find it.
 
 To skip the automatic search, point either script at a Windows directory or a
 tuning XML yourself:
@@ -189,6 +186,12 @@ Install commands for your distro:
   ```bash
   sudo emerge dev-python/numpy dev-python/scipy dev-python/rich dev-python/rich-argparse
   ```
+- **FreeBSD:**
+  ```bash
+  sudo pkg install py312-numpy py312-scipy py312-rich py312-rich-argparse
+  ```
+  The `py312-` names match FreeBSD 15.1's default Python; on another release,
+  use the `py3XX-` names for its Python version.
 - **NixOS:**
   ```bash
   nix-shell -p "python3.withPackages (ps: with ps; [ numpy scipy rich rich-argparse ])"

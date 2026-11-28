@@ -17,6 +17,8 @@ Standard library only, and nothing runs at import: a handful of reads under
 (``tests/test_layout.py``'s ``STDLIB_ONLY``).
 """
 
+from __future__ import annotations
+
 import platform
 import re
 from pathlib import Path
@@ -38,6 +40,17 @@ _FREEBSD_DEVICE_RE = re.compile(r"\bdevice=0x([0-9a-fA-F]{4})\b")
 _FREEBSD_SUBSYS_RE = re.compile(r"\bsubsystem=0x([0-9a-fA-F]{8})\b")
 _FREEBSD_SUBVENDOR_RE = re.compile(r"\bsubvendor=0x([0-9a-fA-F]{4})\b")
 _FREEBSD_SUBDEVICE_RE = re.compile(r"\bsubdevice=0x([0-9a-fA-F]{4})\b")
+# `dev.*.%parent` holds the parent's nameunit, e.g. "hdac1" or "hdacc0".
+# hdac, hdacc, hdaa and pcm each get their own unit numbers, so equal numbers
+# are no evidence of a parent/child relationship.
+_FREEBSD_TAG_RE = re.compile(r"\(([^)]*)\)")
+_DISPLAY_WORDS = ("HDMI", "DISPLAYPORT")
+
+
+def _freebsd_unit(nameunit: str, prefix: str) -> int | None:
+    """The unit in a parent nameunit such as "hdacc1", or None if it isn't one."""
+    match = re.fullmatch(rf"{re.escape(prefix)}(\d+)", nameunit)
+    return int(match.group(1)) if match else None
 
 
 def _freebsd_sysctl(oid: str) -> str:
@@ -76,12 +89,64 @@ def _freebsd_sysctl_nodes(prefix: str) -> list[tuple[int, str]]:
     return sorted(nodes)
 
 
+def _freebsd_hda_tree():
+    """Join FreeBSD's HDA devices by `%parent`, not by equal unit numbers.
+
+    Returns ``(codecs, subsystems, display, tags)``:
+
+    ``codecs`` maps an hdacc unit to ``(node, name, parent)``, where the parent
+    is the hdac nameunit; ``subsystems`` maps an hdacc unit to the subsystem id
+    its audio function group reports; ``display`` is the set of hdacc units
+    whose PCM devices say HDMI or DisplayPort; ``tags`` maps those units to the
+    tag, so the codec name can carry it.
+
+    The unit numbers of hdac, hdacc, hdaa and pcm are handed out separately by
+    their drivers. One controller can carry several codecs, and one codec can
+    carry several function groups, so reading ``dev.hdaa.N`` for ``hdacc.N``
+    picks the wrong group as soon as the numbers diverge. The parent links are
+    what the driver itself uses, and are available in sysctl on every FreeBSD
+    release with HDA support.
+    """
+    codecs = {}
+    for number, node in _freebsd_sysctl_nodes("dev.hdacc"):
+        name = re.sub(r"\s+HDA CODEC$", "",
+                      _freebsd_sysctl(f"{node}.%desc"), flags=re.I)
+        codecs[number] = (node, name, _freebsd_sysctl(f"{node}.%parent"))
+
+    subsystems = {}
+    codec_of_group = {}
+    for number, node in _freebsd_sysctl_nodes("dev.hdaa"):
+        codec = _freebsd_unit(_freebsd_sysctl(f"{node}.%parent"), "hdacc")
+        if codec is None:
+            continue
+        codec_of_group[number] = codec
+        match = _FREEBSD_SUBSYS_RE.search(
+            _freebsd_sysctl(f"{node}.%pnpinfo"))
+        if match:
+            subsystems[codec] = match.group(1).upper()
+
+    display, tags = set(), {}
+    for _number, node in _freebsd_sysctl_nodes("dev.pcm"):
+        group = _freebsd_unit(_freebsd_sysctl(f"{node}.%parent"), "hdaa")
+        codec = codec_of_group.get(group) if group is not None else None
+        if codec is None:
+            continue
+        match = _FREEBSD_TAG_RE.search(_freebsd_sysctl(f"{node}.%desc"))
+        if not match:
+            continue
+        tag = match.group(1)
+        if any(word in tag.upper() for word in _DISPLAY_WORDS):
+            display.add(codec)
+            tags[codec] = tag
+    return codecs, subsystems, display, tags
+
+
 def get_hda_codec_ids():
     """Read HDA codec names and subsystem IDs from the machine.
 
-    Linux reads ``/proc/asound/card*/codec*``; FreeBSD reads the matching
-    ``dev.hdacc.N`` and ``dev.hdaa.N`` sysctls. A codec dump under
-    ``ATMOS_HOST_ROOT`` wins on either OS, which is what keeps
+    Linux reads ``/proc/asound/card*/codec*``; FreeBSD reads the codec and
+    audio-function-group sysctls joined by their parent links. A codec dump
+    under ``ATMOS_HOST_ROOT`` wins on either OS, which is what keeps
     ``tools/fake_host.py``'s synthetic tree readable everywhere.
 
     Returns a list of (vendor_id, subsystem_id, codec_name) tuples, e.g.
@@ -108,21 +173,21 @@ def get_hda_codec_ids():
     if results or not _is_freebsd():
         return results
 
+    codecs, subsystems, _display, tags = _freebsd_hda_tree()
     ids = []
-    for number, node in _freebsd_sysctl_nodes("dev.hdacc"):
+    for number, (node, name, _parent) in sorted(codecs.items()):
         pnp = _freebsd_sysctl(f"{node}.%pnpinfo")
         vendor = _FREEBSD_VENDOR_RE.search(pnp)
         device = _FREEBSD_DEVICE_RE.search(pnp)
-        subsys = _FREEBSD_SUBSYS_RE.search(
-            _freebsd_sysctl(f"dev.hdaa.{number}.%pnpinfo"))
-        if not (vendor and device and subsys):
+        if not (vendor and device and number in subsystems):
             continue
-        # The FreeBSD description ends in " HDA CODEC", a suffix Linux's
-        # /proc/asound name doesn't carry; drop it so both read "ALC257".
-        name = re.sub(r"\s+HDA CODEC$", "", _freebsd_sysctl(f"{node}.%desc"),
-                      flags=re.I)
+        # The FreeBSD codec description ends in " HDA CODEC", which Linux's
+        # /proc/asound name doesn't carry. The HDMI/DP marker lives on the PCM
+        # device's description, so carry it into the name the caller filters.
+        if number in tags:
+            name = f"{name} ({tags[number]})"
         ids.append((f"{vendor.group(1)}{device.group(1)}".upper(),
-                    subsys.group(1).upper(), name))
+                    subsystems[number], name))
     return ids
 
 
@@ -130,8 +195,7 @@ def get_hda_codec_ids_without_display():
     """`get_hda_codec_ids` as (vendor_id, subsystem_id) pairs, without the
     HDMI/DisplayPort codecs: the ones a speaker tuning can be keyed by."""
     return [(v, s) for v, s, name in get_hda_codec_ids()
-            if "HDMI" not in name.upper()
-            and "DISPLAYPORT" not in name.upper()]
+            if not any(word in name.upper() for word in _DISPLAY_WORDS)]
 
 
 # Where the SoundWire bus lives in sysfs, and the shape of a slave device's
@@ -220,8 +284,12 @@ def _freebsd_pci_subsystem():
     FreeBSD puts the same ``subvendor``/``subdevice`` ids Linux walks up to in
     sysfs on each ``dev.hdac.N.%pnpinfo``. A display codec's controller is
     ranked last, as the Linux path ranks a GPU's HDMI function last: its
-    subsystem identifies the GPU, not the machine's SKU.
+    subsystem identifies the GPU, not the machine's SKU. The codec's own
+    description is just "ATI R6xx" or "Realtek ALC257"; HDMI/DisplayPort is
+    named in the PCM devices' descriptions, reached through the codec's audio
+    function groups' parent links.
     """
+    codecs, _subsystems, display, _tags = _freebsd_hda_tree()
     ranked = []
     for number, node in _freebsd_sysctl_nodes("dev.hdac"):
         pnp = _freebsd_sysctl(f"{node}.%pnpinfo")
@@ -229,11 +297,13 @@ def _freebsd_pci_subsystem():
         device = _FREEBSD_SUBDEVICE_RE.search(pnp)
         if not (vendor and device):
             continue
-        codec = _freebsd_sysctl(f"dev.hdacc.{number}.%desc").upper()
-        afg = _freebsd_sysctl(f"dev.hdaa.{number}.%desc").upper()
-        display = any(word in codec or word in afg
-                      for word in ("HDMI", "DISPLAYPORT"))
-        ranked.append((display, number,
+        children = [codec for codec, (_cnode, name, parent) in codecs.items()
+                    if _freebsd_unit(parent, "hdac") == number]
+        is_display = any(
+            codec in display
+            or any(word in codecs[codec][1].upper() for word in _DISPLAY_WORDS)
+            for codec in children)
+        ranked.append((is_display, number,
                        (vendor.group(1).upper(), device.group(1).upper())))
     return min(ranked)[2] if ranked else None
 

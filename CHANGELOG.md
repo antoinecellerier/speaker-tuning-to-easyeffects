@@ -91,6 +91,11 @@ Versions are date-based (`vYYYY.MM`). Watch this repository on GitHub
 
 ## Unreleased
 
+### Added
+
+- Lenovo machine type and audio codec IDs are detected on FreeBSD as well as
+  Linux, so a run no longer stops with "no HDA codecs".
+
 ## v2026.11.1 — `--help` Works Again on Python 3.15
 
 Fixes the `--help` crash on Python 3.15. Nothing else about the scripts'
@@ -130,10 +135,6 @@ tested.
 
 ### Added
 
-- Lenovo machine type and HDA codec IDs are detected on FreeBSD as well as
-  Linux, so a run no longer reports that no HDA devices are present. The fetcher
-  reads `kenv`'s SMBIOS fields and the converters read `dev.hdacc`/`dev.hdaa`
-  sysctls; `--machine-type` still overrides either.
 - The PipeWire filter is bypassed on headphones that share one sink with the
   speakers, through a WirePlumber hook installed when the target sink has such
   a port. `--speaker-port-hook off` skips it, and the two WirePlumber folder

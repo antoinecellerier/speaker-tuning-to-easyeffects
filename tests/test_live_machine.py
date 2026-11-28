@@ -286,8 +286,9 @@ def test_the_package_manager_still_says_absent_the_way_unavailable_reads_it(
 
 
 def test_the_system_python_still_answers_an_import_probe():
-    if not Path(packages.SYSTEM_PYTHON).exists():
-        pytest.skip(f"no {packages.SYSTEM_PYTHON}")
+    python = packages.system_python()
+    if not Path(python).exists():
+        pytest.skip(f"no {python}")
     assert packages.system_python_has(("json",))
     assert not packages.system_python_has(("atmos_no_such_module",))
 

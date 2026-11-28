@@ -60,10 +60,11 @@ SUSE = "suse"
 ARCH = "arch"
 ALPINE = "alpine"
 GENTOO = "gentoo"
+FREEBSD = "freebsd"
 NIXOS = "nixos"
 
 # Ordered as the install docs list them, so the two read alike.
-FAMILIES = (DEBIAN, FEDORA, SUSE, ARCH, ALPINE, GENTOO, NIXOS)
+FAMILIES = (DEBIAN, FEDORA, SUSE, ARCH, ALPINE, GENTOO, FREEBSD, NIXOS)
 
 LABELS = {
     DEBIAN: "Debian/Ubuntu/Mint/Pop!_OS",
@@ -72,6 +73,7 @@ LABELS = {
     ARCH: "Arch/Manjaro/EndeavourOS",
     ALPINE: "Alpine",
     GENTOO: "Gentoo",
+    FREEBSD: "FreeBSD",
     NIXOS: "NixOS",
 }
 
@@ -82,6 +84,7 @@ _INSTALL = {
     ARCH: "sudo pacman -S",
     ALPINE: "sudo apk add",
     GENTOO: "sudo emerge",
+    FREEBSD: "sudo pkg install",
     # NixOS has no "install this package" verb — see `_nixos_command`.
     NIXOS: "",
 }
@@ -124,7 +127,8 @@ NIX_SHELL_KEYS = PYTHON_KEYS + (LV2INFO, ALSA_UTILS, INNOEXTRACT, SEVENZIP,
 _NAMES = {
     LSP_LV2: {DEBIAN: "lsp-plugins-lv2", FEDORA: "lsp-plugins-lv2",
               SUSE: "lv2-lsp-plugins", ARCH: "lsp-plugins-lv2",
-              ALPINE: "lsp-plugins-lv2", GENTOO: "media-libs/lsp-plugins"},
+              ALPINE: "lsp-plugins-lv2", GENTOO: "media-libs/lsp-plugins",
+              FREEBSD: "lsp-plugins-lv2"},
     # No openSUSE row on purpose: Calf reaches openSUSE only through Packman,
     # a third-party repository, so `lv2-calf` does not resolve on a stock
     # system. Named beside LSP in one `zypper install`, it would be reported
@@ -132,23 +136,26 @@ _NAMES = {
     # leave the reader with neither.
     CALF_LV2: {DEBIAN: "calf-plugins", FEDORA: "lv2-calf-plugins",
                ARCH: "calf", ALPINE: "calf-lv2",
-               GENTOO: "media-plugins/calf"},
+               GENTOO: "media-plugins/calf", FREEBSD: "calf-lv2"},
     # NixOS has a row where the LV2 plugins do not, and the difference is who
     # runs the thing: `lv2info` is exec'd by this process, so a `nix-shell`
     # reaches it. nixpkgs puts lilv's binaries in the default `out` output.
     LV2INFO: {DEBIAN: "lilv-utils", FEDORA: "lilv",
               SUSE: "lilv", ARCH: "lilv-tools", ALPINE: "lilv",
-              GENTOO: "media-libs/lilv", NIXOS: "lilv"},
+              GENTOO: "media-libs/lilv", FREEBSD: "lilv", NIXOS: "lilv"},
     # `pw-cli` and `pw-dump` on one row, `spa-json-dump` on the next, because
     # openSUSE and Alpine ship them in *different* packages — openSUSE's
     # pipewire.spec puts `pw-*` in `%files tools` and `spa-json-dump` in
     # `%files spa-tools`. One key for both would have told an openSUSE reader
     # whose spa-json-dump is missing to install `pipewire-tools`, which
-    # installs cleanly and changes nothing.
+    # installs cleanly and changes nothing. FreeBSD ships all three in
+    # `pipewire`, checked with `pkg which` on 15.1.
     PW_TOOLS: {DEBIAN: "pipewire-bin", FEDORA: "pipewire-utils",
-               SUSE: "pipewire-tools", ALPINE: "pipewire-tools"},
+               SUSE: "pipewire-tools", ALPINE: "pipewire-tools",
+               FREEBSD: "pipewire"},
     SPA_TOOLS: {DEBIAN: "pipewire-bin", FEDORA: "pipewire-utils",
-                SUSE: "pipewire-spa-tools", ALPINE: "pipewire-spa-tools"},
+                SUSE: "pipewire-spa-tools", ALPINE: "pipewire-spa-tools",
+                FREEBSD: "pipewire"},
     # PipeWire's LV2 loader for filter chains: the filter-graph plugin
     # `libspa-filter-graph-plugin-lv2.so` from 1.4, the module
     # `libpipewire-module-filter-chain-lv2.so` on 0.3.73-1.2 (issue #123).
@@ -163,27 +170,33 @@ _NAMES = {
     # (`pipewire-filter-graph`) from one package per plugin type; its stable
     # releases ship the loader in `pipewire-libs`, which PipeWire needs, so
     # only edge can be missing it. openSUSE and NixOS ship it in packages
-    # PipeWire already depends on, so they get no name to print.
+    # PipeWire already depends on, so they get no name to print. FreeBSD has
+    # no package with it: the port's LV2 option is off by default, so the row
+    # is `UNPACKAGED` below instead of a name that installs without the plugin.
     PW_LV2_LOADER: {DEBIAN: "libspa-0.2-modules-extra",
                     FEDORA: "pipewire-module-filter-chain-lv2",
                     ARCH: "pipewire-audio", ALPINE: "pipewire-filter-graph-lv2",
                     GENTOO: "media-video/pipewire"},
     ALSA_UTILS: {DEBIAN: "alsa-utils", FEDORA: "alsa-utils",
                  SUSE: "alsa-utils", ARCH: "alsa-utils", ALPINE: "alsa-utils",
-                 GENTOO: "media-sound/alsa-utils", NIXOS: "alsa-utils"},
+                 GENTOO: "media-sound/alsa-utils", FREEBSD: "alsa-utils",
+                 NIXOS: "alsa-utils"},
     EASYEFFECTS: {DEBIAN: "easyeffects", FEDORA: "easyeffects",
                   SUSE: "easyeffects", ARCH: "easyeffects",
                   ALPINE: "easyeffects", GENTOO: "media-sound/easyeffects",
-                  NIXOS: "easyeffects"},
+                  FREEBSD: "easyeffects", NIXOS: "easyeffects"},
+    # FreeBSD's Python packages are named for the interpreter they build for;
+    # py312-* matches the default Python on 15.1, the release these rows were
+    # checked on (2026-11-29, `pkg search` against its own repository).
     NUMPY: {DEBIAN: "python3-numpy", FEDORA: "python3-numpy",
             SUSE: "python3-numpy", ARCH: "python-numpy", ALPINE: "py3-numpy",
-            GENTOO: "dev-python/numpy", NIXOS: "numpy"},
+            GENTOO: "dev-python/numpy", FREEBSD: "py312-numpy", NIXOS: "numpy"},
     SCIPY: {DEBIAN: "python3-scipy", FEDORA: "python3-scipy",
             SUSE: "python3-scipy", ARCH: "python-scipy", ALPINE: "py3-scipy",
-            GENTOO: "dev-python/scipy", NIXOS: "scipy"},
+            GENTOO: "dev-python/scipy", FREEBSD: "py312-scipy", NIXOS: "scipy"},
     RICH: {DEBIAN: "python3-rich", FEDORA: "python3-rich",
            SUSE: "python3-rich", ARCH: "python-rich", ALPINE: "py3-rich",
-           GENTOO: "dev-python/rich", NIXOS: "rich"},
+           GENTOO: "dev-python/rich", FREEBSD: "py312-rich", NIXOS: "rich"},
     # No Alpine row: `py3-rich-argparse` does not exist there, and `apk add`
     # fails the whole transaction on one unknown name — so naming it would
     # have cost the reader the three packages that do exist.
@@ -192,19 +205,22 @@ _NAMES = {
                     SUSE: "python3-rich-argparse",
                     ARCH: "python-rich-argparse",
                     GENTOO: "dev-python/rich-argparse",
-                    NIXOS: "rich-argparse"},
+                    FREEBSD: "py312-rich-argparse", NIXOS: "rich-argparse"},
     INNOEXTRACT: {DEBIAN: "innoextract", FEDORA: "innoextract",
                   SUSE: "innoextract", ARCH: "innoextract",
                   ALPINE: "innoextract", GENTOO: "app-arch/innoextract",
-                  NIXOS: "innoextract"},
+                  FREEBSD: "innoextract", NIXOS: "innoextract"},
     # `7zip` ships `7z` on Debian 13, Ubuntu 24.04+, Fedora, Arch and Alpine,
     # but only `7zz` on Debian 12, and nixpkgs' `_7zz` only `7zz`: the
     # unpacker looks for either name, so one package name serves them all.
+    # FreeBSD's `7-zip` ships both `7z` and `7zz`, checked with `pkg info -l`.
     SEVENZIP: {DEBIAN: "7zip", FEDORA: "7zip", SUSE: "7zip", ARCH: "7zip",
-               ALPINE: "7zip", GENTOO: "app-arch/7zip", NIXOS: "_7zz"},
+               ALPINE: "7zip", GENTOO: "app-arch/7zip", FREEBSD: "7-zip",
+               NIXOS: "_7zz"},
     # No Gentoo row: msitools is not in Gentoo's main tree.
     MSITOOLS: {DEBIAN: "msitools", FEDORA: "msitools", SUSE: "msitools",
-               ARCH: "msitools", ALPINE: "msitools", NIXOS: "msitools"},
+               ARCH: "msitools", ALPINE: "msitools", FREEBSD: "msitools",
+               NIXOS: "msitools"},
 }
 
 ALL_KEYS = tuple(_NAMES)
@@ -264,6 +280,12 @@ LV2_LOADER_GENERIC = (
     "it")
 UNPACKAGED.update({(PW_LV2_LOADER, fam): LV2_LOADER_GENERIC
                    for fam in (SUSE, NIXOS)})
+# The FreeBSD port has an LV2 option, but the binary package is built without
+# it: no `pkg install` name gives the reader the plugin. Checked on 15.1 by
+# `pkg which` (no libspa-filter-graph-plugin-lv2.so) and the port's Makefile.
+UNPACKAGED[(PW_LV2_LOADER, FREEBSD)] = (
+    "FreeBSD's pipewire package is built without LV2 — rebuild "
+    "multimedia/pipewire with the LV2 option")
 
 # What NixOS installs through its configuration rather than into a shell, by
 # attribute. These are the things the PipeWire daemon or the desktop has to
@@ -342,6 +364,8 @@ _FAMILY_OF = {
     "alpine": ALPINE, "postmarketos": ALPINE,
     "gentoo": GENTOO, "funtoo": GENTOO,
     "nixos": NIXOS,
+    # FreeBSD 15.1's /etc/os-release carries ID=freebsd.
+    "freebsd": FREEBSD,
 }
 
 
@@ -743,6 +767,14 @@ def install_steps(keys, see: str = PLUGINS_SECTION, indent: str = "",
 # Where every family that names a system package installs it for. NixOS has
 # no such path, and the probe below then finds nothing to ask.
 SYSTEM_PYTHON = "/usr/bin/python3"
+# FreeBSD keeps base system tools in /usr and ports in /usr/local; its
+# python3 is a port, so /usr/bin/python3 does not exist there.
+FREEBSD_PYTHON = "/usr/local/bin/python3"
+
+
+def system_python() -> str:
+    """The interpreter the probe below asks, on this machine."""
+    return FREEBSD_PYTHON if family() == FREEBSD else SYSTEM_PYTHON
 
 # The oldest Python these scripts run on: RHEL, Rocky and Alma 9's.
 MIN_PYTHON = (3, 9)
@@ -760,7 +792,7 @@ def system_python_has(modules) -> bool:
 
     This process's isolation flags go to the probe too. Without them,
     ``/usr/bin/python3 -s`` with numpy only in the user site would be told
-    that /usr/bin/python3 has numpy.
+    that the system Python has numpy.
     """
     flags = [flag for flag, on in (("-I", sys.flags.isolated),
                                    ("-E", sys.flags.ignore_environment),
@@ -771,7 +803,7 @@ def system_python_has(modules) -> bool:
     probe = (f"import sys, {', '.join(modules)}; "
              f"sys.exit(sys.version_info < {MIN_PYTHON!r})")
     try:
-        proc = tool_env.run([SYSTEM_PYTHON, *flags, "-c", probe],
+        proc = tool_env.run([system_python(), *flags, "-c", probe],
                             capture_output=True, timeout=30)
     except (OSError, subprocess.SubprocessError):
         return False
@@ -802,7 +834,12 @@ def lv2_loader_steps(built_without: bool = False, indent: str = "",
         return said + (("dim", f"{indent}(this PipeWire was built without LV2 "
                                "support, and no package adds it)"),)
     fam = family()
-    if fam and installable(PW_LV2_LOADER, fam):
+    # A family that needs a port rebuild has an answer no package name gives,
+    # so say that instead of sending the reader to an index that has none.
+    specific = UNPACKAGED.get((PW_LV2_LOADER, fam)) if fam else None
+    if specific and specific != LV2_LOADER_GENERIC:
+        fix = (("cta", f"{indent}{specific}."),)
+    elif fam and installable(PW_LV2_LOADER, fam):
         fix = install_steps([PW_LV2_LOADER], indent=indent)
     else:
         # The action itself here, not a note beside a command.

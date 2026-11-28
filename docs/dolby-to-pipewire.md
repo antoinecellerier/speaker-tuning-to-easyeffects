@@ -168,6 +168,10 @@ distribution. Install the **LV2 builds**, because the base `lsp-plugins` and
   ```bash
   sudo emerge media-libs/lsp-plugins media-plugins/calf
   ```
+- **FreeBSD:**
+  ```bash
+  sudo pkg install lsp-plugins-lv2 calf-lv2
+  ```
 - **NixOS:** add `pkgs.lsp-plugins` and `pkgs.calf` to
   `services.pipewire.extraLv2Packages`, then run `nixos-rebuild switch` and
   `systemctl --user restart pipewire pipewire-pulse`. A `nix-shell` won't do,
@@ -199,6 +203,10 @@ set before it writes anything:
 - **Gentoo:** set `USE=tools` for `media-libs/lilv` first.
   ```bash
   sudo emerge media-libs/lilv
+  ```
+- **FreeBSD:**
+  ```bash
+  sudo pkg install lilv
   ```
 - **NixOS:**
   ```bash

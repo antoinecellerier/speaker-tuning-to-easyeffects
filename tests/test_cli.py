@@ -755,7 +755,7 @@ def test_a_missing_numpy_names_the_remedy_that_works_here(tmp_path,
     out = result.stdout
     assert result.returncode == 1, out + result.stderr
     assert "numpy is not installed" in out, out
-    rerun = shlex.join([packages.SYSTEM_PYTHON, *argv])
+    rerun = shlex.join([packages.system_python(), *argv])
     if system_has_them:
         # The Error line goes through doctor.tilde(), so a Python under
         # $HOME prints as ~/...
