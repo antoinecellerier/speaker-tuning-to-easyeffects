@@ -138,8 +138,11 @@ class _HelpHintParser(argparse.ArgumentParser):
         self.print_usage(sys.stderr)
         self.exit(2, f"{self.prog}: error: {message}\n{_HELP_HINT}\n")
 
-    def _get_formatter(self):
+    def _get_formatter(self, **kwargs):
         """argparse's formatter, plus a highlight per ``choices=`` option.
+
+        ``kwargs`` pass through untouched: this is a private argparse hook,
+        and Python 3.15 calls it with ``file=``.
 
         Built here, and per instance, because rich-argparse colours each
         argument's help as it is added: a rule that names an option's values
@@ -149,7 +152,7 @@ class _HelpHintParser(argparse.ArgumentParser):
         never leak into another built in the same process (the tests build
         all three).
         """
-        formatter = super()._get_formatter()
+        formatter = super()._get_formatter(**kwargs)
         if (_HelpFormatter is not argparse.HelpFormatter
                 and isinstance(formatter, _HelpFormatter)):
             formatter.highlights = [*formatter.highlights,

@@ -91,6 +91,13 @@ Versions are date-based (`vYYYY.MM`). Watch this repository on GitHub
 
 ## Unreleased
 
+### Fixed
+
+- `--help` and the usage line printed after a mistyped flag no longer crash
+  with a `TypeError` on Python 3.15, in `dolby_to_easyeffects.py` and
+  `dolby_to_pipewire.py`
+  ([#177](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/177)).
+
 ## v2026.11 — Packaging Support and Improved Headphone Bypass on PipeWire
 
 The scripts install as commands with pip or pipx, and the PipeWire scripts can
