@@ -52,9 +52,10 @@ jobs:
 
       # So Claude can run the suite on what it just edited — README/CHANGELOG
       # sync and the layout rules are tested, and a run that cannot check them
-      # ships its edit unverified. Same setup as tests.yml; keep the two in
-      # step. pyproject's addopts passes -n auto, hence pytest-xdist from
-      # requirements.txt rather than a bare `pip install pytest`.
+      # ships its edit unverified. The same install as tests.yml, on one of
+      # the versions its matrix runs; keep the two in step. pyproject's
+      # addopts passes -n auto, hence pytest-xdist from requirements.txt
+      # rather than a bare `pip install pytest`.
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"

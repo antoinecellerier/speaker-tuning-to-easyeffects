@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-# Python 3.11+; the suite itself runs on 3.10 (tests/test_layout.py).
+# Python 3.11+; CI also runs the suite on 3.10 (.github/workflows/tests.yml).
 tomllib = pytest.importorskip("tomllib")
 
 from tests.test_layout import ROOT_MODULES
@@ -87,6 +87,29 @@ def test_pip_refuses_the_pythons_the_code_refuses():
     from lib import packages
     floor = ".".join(map(str, packages.MIN_PYTHON))
     assert PROJECT["project"]["requires-python"] == f">={floor}"
+
+
+def test_ci_runs_every_python_from_the_floor_to_the_next_one():
+    """.github/workflows/tests.yml is the only place the scripts meet a
+    Python other than the developer's, and a break can be specific to one
+    version (#177). The three jobs must leave no version out between the
+    floor and the pre-release after the newest.
+    """
+    from lib import packages
+    workflow = (ROOT / ".github/workflows/tests.yml").read_text()
+
+    def minor(text):
+        major, _, rest = text.partition(".")
+        assert major == "3", text
+        return int(rest)
+
+    matrix = re.search(r"^ +python-version: \[(.+)\]$", workflow, re.M)
+    suite = [minor(v) for v in re.findall(r'"([\d.]+)"', matrix.group(1))]
+    floor, nxt = (minor(v) for v in re.findall(
+        r'^ +python-version: "([\d.]+)"$', workflow, re.M))
+
+    assert (3, floor) == packages.MIN_PYTHON
+    assert [floor, *suite, nxt] == list(range(floor, nxt + 1))
 
 
 def test_every_lib_package_is_listed_under_the_one_top_level_package():

@@ -5,6 +5,7 @@ paths:
   - "pyproject.toml"
   - "lib/tool_env.py"
   - "lib/host.py"
+  - ".github/workflows/tests.yml"
 ---
 
 # Tests that can pass while checking nothing
@@ -52,6 +53,23 @@ evidence about real devices at all.
 - Pass `-n 0` to force serial when a failure's output is interleaved, or
   when a test needs a stable ordering to reproduce. `pyproject.toml` makes
   every run `-n auto`.
+
+## Other Python versions
+
+A green local run covers one Python: the one on this machine. CI covers the
+rest, in `.github/workflows/tests.yml`: the suite on each released version
+from 3.10 up, the scripts alone on `MIN_PYTHON`, and a weekly try of the next
+pre-release. `tests/test_packaging.py` keeps those lists gap-free.
+
+To reproduce another version locally, run the suite in a
+`docker.io/library/python:<version>-slim` podman container. Three things make
+such a run fail for reasons that are not the Python version:
+
+- root: the scripts refuse to run as root, so create a user and run as it;
+- no `git` binary or no history: the doc-citation and packaging tests need
+  both, so install git and clone rather than copy the tree;
+- no baseline: run a version the CI matrix already passes the same way
+  first, and compare.
 
 ## Git worktrees
 

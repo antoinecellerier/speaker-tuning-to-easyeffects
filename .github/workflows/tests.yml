@@ -4,15 +4,31 @@ on:
   push:
     branches: [master]
   pull_request:
+  # Weekly as well, so a new Python pre-release or dependency release shows
+  # up here before it reaches a user's distribution.
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
 
+# Three jobs cover the Python versions the scripts run on. `pytest` runs the
+# whole suite on each released version the suite itself supports. `floor` runs
+# the scripts alone on the oldest version they accept (lib/packages.py
+# MIN_PYTHON), which the suite can't run on. `next-python` tries the version
+# after the newest, scheduled only, so it never blocks a merge. When a Python
+# ships, `next-python` fails and says so: append it to the matrix and move
+# `next-python` one up. tests/test_packaging.py keeps the three in step.
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.13"
+          python-version: ${{ matrix.python-version }}
           cache: pip
           cache-dependency-path: requirements.txt
       - run: pip install -r requirements.txt
@@ -48,3 +64,56 @@ jobs:
           venv/bin/dolby_to_easyeffects --no-color --dry-run --output-dir out --irs-dir out "$xml"
           venv/bin/ee_to_pipewire --help > /dev/null
           venv/bin/dolby_to_pipewire --help > /dev/null
+
+  floor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.9"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Print each script's help and convert a tuning
+        run: |
+          for script in dolby_to_easyeffects dolby_to_pipewire ee_to_pipewire; do
+            python "$script.py" --help > /dev/null
+            python "$script.py" --no-color --help > /dev/null
+          done
+          xml="$RUNNER_TEMP/DEV_0287_SUBSYS_17AA22E6_PCI_SUBSYS_22E617AA.xml"
+          python -c 'import sys; from pathlib import Path; from tests.conftest import write_synthetic_tuning_xml as w; w(Path(sys.argv[1]))' "$xml"
+          python dolby_to_easyeffects.py --no-color --dry-run --output-dir "$RUNNER_TEMP/out" --irs-dir "$RUNNER_TEMP/out" "$xml"
+
+  next-python:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.16"
+          allow-prereleases: true
+      # The prompt to move on: without it this job would keep passing on a
+      # released Python the matrix never gained, and nothing would be trying
+      # the pre-releases of the one after.
+      - name: Fail once this Python is released
+        run: |
+          python -c 'import sys; v = sys.version_info; final = v.releaselevel == "final"; print("::error::Python %d.%d is released. Append it to the pytest matrix and move next-python one version up." % v[:2]) if final else None; sys.exit(final)'
+      # numpy and scipy may publish no wheel for a pre-release Python yet, and
+      # building them from source here would test their build, not this code.
+      # Take a released wheel, else a nightly one, else say so and stop green.
+      # Only those two are let off: the other requirements install as usual.
+      - id: wheels
+        continue-on-error: true
+        run: |
+          pip install --only-binary :all: numpy scipy ||
+            pip install --pre --only-binary :all: \
+              --extra-index-url https://pypi.anaconda.org/scientific-python-nightly-wheels/simple \
+              numpy scipy
+      - if: steps.wheels.outcome != 'success'
+        run: echo "::notice::numpy and scipy did not install on this Python (see the step above), so the suite did not run."
+      - if: steps.wheels.outcome == 'success'
+        run: |
+          pip install -r requirements.txt
+          pytest tests/

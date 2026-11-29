@@ -1125,8 +1125,9 @@ def test_a_union_annotation_comes_with_the_future_import():
     Python 3.10 unless the module has `from __future__ import annotations`.
     Without it the module raises TypeError on import, and Rocky, Alma and
     RHEL 9 ship Python 3.9 as `python3`. Three modules once lacked it, so
-    nothing ran there at all. The test suite itself needs 3.10, so only a
-    static read catches this.
+    nothing ran there at all. The test suite itself needs 3.10, so on 3.9 CI
+    only runs the scripts (the `floor` job in .github/workflows/tests.yml);
+    this static read fails earlier, on any Python.
     """
     import ast
     sources = sorted((ROOT / "lib").rglob("*.py")) + [
