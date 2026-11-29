@@ -66,7 +66,9 @@ jobs:
           venv/bin/dolby_to_pipewire --help > /dev/null
 
   floor:
-    runs-on: ubuntu-latest
+    # Pinned: setup-python has no 3.9 build for the Ubuntu 26.04 runner that
+    # ubuntu-latest names.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -102,8 +104,10 @@ jobs:
           python -c 'import sys; v = sys.version_info; final = v.releaselevel == "final"; print("::error::Python %d.%d is released. Append it to the pytest matrix and move next-python one version up." % v[:2]) if final else None; sys.exit(final)'
       # numpy and scipy may publish no wheel for a pre-release Python yet, and
       # building them from source here would test their build, not this code.
-      # Take a released wheel, else a nightly one, else say so and stop green.
-      # Only those two are let off: the other requirements install as usual.
+      # Take a released wheel, else a nightly one. With neither, the suite
+      # can't start, so run what needs no numpy: each script's help and usage
+      # error, which is where a change in argparse shows (#177). Only those
+      # two are let off: the other requirements install as usual.
       - id: wheels
         continue-on-error: true
         run: |
@@ -111,8 +115,18 @@ jobs:
             pip install --pre --only-binary :all: \
               --extra-index-url https://pypi.anaconda.org/scientific-python-nightly-wheels/simple \
               numpy scipy
-      - if: steps.wheels.outcome != 'success'
-        run: echo "::notice::numpy and scipy did not install on this Python (see the step above), so the suite did not run."
+      - name: Without numpy and scipy, print each script's help and usage error
+        if: steps.wheels.outcome != 'success'
+        run: |
+          echo "::notice::numpy and scipy did not install on this Python (see the step above), so the suite did not run: only each script's help and usage error."
+          pip install rich rich-argparse argcomplete
+          for script in dolby_to_easyeffects dolby_to_pipewire ee_to_pipewire; do
+            python "$script.py" --help > /dev/null
+            python "$script.py" --no-color --help > /dev/null
+            status=0
+            python "$script.py" --no-such-flag 2> /dev/null || status=$?
+            test "$status" -eq 2
+          done
       - if: steps.wheels.outcome == 'success'
         run: |
           pip install -r requirements.txt
