@@ -359,11 +359,9 @@ def add_general_args(container, *, only=None):
 
 
 def build_parser(argv: list[str] | None = None) -> argparse.ArgumentParser:
-    formatter_class, epilog = console.help_style(argv)
     parser = console._HelpHintParser(
         description="Convert Dolby DAX3 tuning XML to EasyEffects output presets.",
-        epilog=epilog,
-        formatter_class=formatter_class,
+        **console.help_style(argv),
     )
     add_tuning_input_args(parser.add_argument_group(
         "tuning input", description=TUNING_INPUT_DESCRIPTION))

@@ -92,13 +92,11 @@ def _compose_parser(argv=None):
 
     Returns (parser, step1_actions, step2_actions). The action lists drive
     rebuild_argv(), so forwarding can't drift from the CLI."""
-    formatter_class, epilog = console.help_style(argv)
     parser = console._HelpHintParser(
         description="Convert Dolby DAX3 tuning XML to an active PipeWire "
                     "filter-chain sink. No EasyEffects files are installed. "
                     "See docs/ee-to-pipewire.md.",
-        formatter_class=formatter_class,
-        epilog=epilog,
+        **console.help_style(argv),
     )
     step1_actions = []
     step2_actions = []

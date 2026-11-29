@@ -643,7 +643,7 @@ def test_the_help_tip_names_only_what_this_machine_can_install(
                                         and f == packages.DEBIAN
                                         and not apt_has_it))
     monkeypatch.setattr(console, "_MISSING_COLOR_DEPS", missing)
-    _formatter, epilog = console.help_style(["--help"])
+    epilog = console.help_style(["--help"])["epilog"]
     if tip is None:
         assert epilog is None, epilog
     else:
@@ -665,7 +665,7 @@ def test_the_help_tip_asks_the_machine_only_under_help(monkeypatch, argv,
                         lambda *a, **k: asked.append(1) or packages.DEBIAN)
     monkeypatch.setattr(packages, "unavailable", lambda key, f: False)
     monkeypatch.setattr(console, "_MISSING_COLOR_DEPS", ["rich"])
-    _formatter, epilog = console.help_style(argv)
+    epilog = console.help_style(argv)["epilog"]
     assert bool(asked) is shown
     assert (epilog is not None) is shown, epilog
 
@@ -766,6 +766,31 @@ def test_a_missing_numpy_names_the_remedy_that_works_here(tmp_path,
     else:
         assert "Install them:" in out, out
         assert rerun not in out, out
+
+
+@pytest.mark.parametrize("script", ["dolby_to_easyeffects.py",
+                                    "dolby_to_pipewire.py",
+                                    "ee_to_pipewire.py"])
+@pytest.mark.parametrize("argv", [
+    ["--no-color", "--help"], ["--no-col", "--help"], ["--no-color", "--bogus"],
+])
+def test_no_color_help_and_usage_carry_no_escape_codes(script, argv):
+    """`--no-color` holds where the terminal would take colour. From Python
+    3.14 argparse colours its plain formatter by itself, so choosing that
+    formatter is not enough: the parser's ``color`` must be off too. An
+    abbreviation argparse accepts counts as the flag. FORCE_COLOR stands in
+    for the terminal, which a captured run doesn't have.
+    """
+    env = {**os.environ, "FORCE_COLOR": "1", "TERM": "xterm-256color"}
+    env.pop("NO_COLOR", None)
+    result = subprocess.run(
+        [sys.executable, str(Path(__file__).resolve().parent.parent / script),
+         *argv], capture_output=True, text=True, env=env)
+    assert result.returncode == (2 if "--bogus" in argv else 0), result.stderr
+    assert result.stdout or result.stderr
+    assert "\x1b" not in result.stdout + result.stderr
+    if "--help" in argv:
+        assert result.stdout.startswith("usage:"), result.stdout[:80]
 
 
 def _style_at(script: Path, context: str, token: str):

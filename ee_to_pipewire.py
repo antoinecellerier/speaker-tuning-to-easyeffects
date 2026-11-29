@@ -309,15 +309,13 @@ def add_general_args(container, *, only=None):
 
 
 def build_parser(argv: list[str] | None = None) -> argparse.ArgumentParser:
-    formatter_class, epilog = console.help_style(argv)
     parser = console._Parser(
         description="Convert an EasyEffects output preset to a PipeWire "
                     "filter-chain .conf. The conf keeps the preset as "
                     "converted, so re-run this converter after regenerating "
                     "a preset whose sound changed. See "
                     "docs/ee-to-pipewire.md.",
-        formatter_class=formatter_class,
-        epilog=epilog,
+        **console.help_style(argv),
     )
     parser.add_argument(
         "preset",

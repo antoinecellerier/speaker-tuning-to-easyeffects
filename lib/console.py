@@ -176,7 +176,7 @@ class _Parser(argparse.ArgumentParser):
     and on `_RecordingGroup`: ``--uninstall`` fails closed on that list.
     """
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, color=True, **kwargs):
         # Before argparse's own __init__, which adds -h through add_argument.
         self.actions = []
         self._groups_record = False
@@ -189,6 +189,9 @@ class _Parser(argparse.ArgumentParser):
         # Only from here on: argparse makes its two default groups through
         # add_argument_group and keeps them for its own use.
         self._groups_record = True
+        # Set, not passed: argparse takes ``color=`` only from Python 3.14,
+        # where it colours help and usage by itself unless this is off.
+        self.color = color
 
     def add_argument(self, *names, **kwargs):
         action = super().add_argument(*names, **kwargs)
@@ -546,16 +549,19 @@ def add_color_and_version_args(add) -> None:
 
 
 def help_style(argv: list[str] | None = None):
-    """The two argparse knobs colour costs: ``(formatter_class, epilog)``.
+    """The parser arguments colour costs, as keywords for a `_Parser`:
+    ``formatter_class``, ``epilog`` and ``color``.
 
     ``--no-color`` has to be honoured before argparse renders ``--help``,
     which is before there is a parsed namespace to read it from — hence the
-    argv pre-scan. The epilog is the other half: it is the one thing that
+    argv pre-scan. It takes two of the three: the plain formatter in place of
+    rich-argparse's, and ``color`` off, because from Python 3.14 argparse
+    colours the plain formatter itself. The epilog is the other half: it is the one thing that
     renders differently when a colour dependency is missing, naming the ones
     that are (``tests/test_optional_deps.py`` asserts the rich-absent help is
     the rich-present help plus exactly this line).
 
-    Returns the two values rather than a built parser. All three entry points
+    Returns the keywords rather than a built parser. All three entry points
     want the same formatter and the same epilog, but not the same parser class:
     ``ee_to_pipewire.py`` builds a plain ``_Parser`` where the other two build
     ``_HelpHintParser``. Taking that class as a parameter would hide the one
@@ -564,8 +570,11 @@ def help_style(argv: list[str] | None = None):
     unwrapped.
     """
     _argv = sys.argv[1:] if argv is None else argv
-    formatter_class = (argparse.HelpFormatter
-                       if "--no-color" in _argv else _HelpFormatter)
+    # Abbreviations too, as argparse accepts them. Not shorter than this:
+    # ee_to_pipewire.py has --no-copy-irs, so "--no-co" is no flag at all.
+    color = not any(a.startswith("--no-col") and "--no-color".startswith(a)
+                    for a in _argv)
+    formatter_class = _HelpFormatter if color else argparse.HelpFormatter
     epilog = None
     # The epilog only ever prints under --help, and building it reads
     # os-release and may ask the package manager. Every parser build calls
@@ -595,7 +604,8 @@ def help_style(argv: list[str] | None = None):
         else:
             epilog = (tip + f" (see {packages.README_INSTALL_SECTION} for "
                       "distro packages).")
-    return formatter_class, epilog
+    return {"formatter_class": formatter_class, "epilog": epilog,
+            "color": color}
 
 
 def interactive() -> bool:
