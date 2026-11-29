@@ -51,6 +51,17 @@ _BULLET = re.compile(r"^- \*\*(?P<label>[^*]+):\*\*", re.M)
 _FENCE = re.compile(r"^[ \t]*```[^\n]*\n(?P<body>.*?)^[ \t]*```", re.M | re.S)
 _FAMILY_OF_LABEL = {label: fam for fam, label in packages.LABELS.items()}
 
+
+def _normalize_freebsd_python_names(command: str) -> str:
+    """Compare the interpreter-specific tag without pinning the docs to it.
+
+    The README uses ``py3XX-`` so it stays usable when the system Python moves;
+    the scripts print ``py313-`` (or whatever interpreter ran them). Both are
+    the same row, and the package suffix still has to match exactly.
+    """
+    return re.sub(r"\bpy(?:\d{3}|3XX)-", "pyXXX-", command)
+
+
 # What makes a fenced line a *command*: the whole invocation prefix, derived
 # from the module's own so a new family cannot be added on one side only.
 _VERBS = tuple(f"{v} " for v in packages._INSTALL.values() if v) + (
@@ -107,6 +118,9 @@ def test_readme_commands_are_the_ones_the_scripts_print(lead_in, keys):
     for label, command in _rows(lead_in):
         fam = _FAMILY_OF_LABEL[label]
         expected = packages.install_command(keys, fam)
+        if fam == packages.FREEBSD:
+            command = _normalize_freebsd_python_names(command)
+            expected = _normalize_freebsd_python_names(expected)
         assert command == expected, (
             f"{label}: README says {command!r}, the scripts print "
             f"{expected!r}"

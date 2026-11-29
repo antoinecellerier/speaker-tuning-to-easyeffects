@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import platform
 import re
 import shlex
 import shutil
@@ -36,7 +35,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from lib import driver_package, tool_env  # noqa: E402
+from lib import driver_package, host, tool_env  # noqa: E402
 from lib.dax import discover  # noqa: E402
 from lib.hardware import codecs  # noqa: E402
 
@@ -62,10 +61,6 @@ _KENV_DMI = {
 }
 
 
-def _is_freebsd() -> bool:
-    return platform.system() == "FreeBSD"
-
-
 def _kenv(key: str) -> str:
     """A FreeBSD kernel-environment value, "" when it can't be read."""
     try:
@@ -77,7 +72,7 @@ def _kenv(key: str) -> str:
 
 def _dmi(field: str) -> str:
     """One SMBIOS field, from sysfs on Linux or kenv on FreeBSD."""
-    if _is_freebsd():
+    if host.is_freebsd():
         return _kenv(_KENV_DMI.get(field, f"smbios.system.{field}"))
     try:
         return Path("/sys/class/dmi/id", field).read_text().strip()

@@ -90,7 +90,7 @@ def _codec_dump(fake_host, vendor="10ec0285", subsys="103c860f"):
 
 def test_freebsd_codec_ids_follow_parent_links(monkeypatch):
     seen = _sysctl(monkeypatch, _REAL_SYSCTL)
-    monkeypatch.setattr(codecs, "_is_freebsd", lambda: True)
+    monkeypatch.setattr(codecs.host, "is_freebsd", lambda: True)
     assert codecs.get_hda_codec_ids() == [
         ("1002AA01", "00AA0100", "ATI R6xx (HDMI)"),
         ("10EC0257", "17AA507E", "Realtek ALC257"),
@@ -102,7 +102,7 @@ def test_freebsd_codec_ids_follow_parent_links(monkeypatch):
 
 def test_freebsd_tuning_ids_exclude_the_hdmi_codec(monkeypatch):
     _sysctl(monkeypatch, _REAL_SYSCTL)
-    monkeypatch.setattr(codecs, "_is_freebsd", lambda: True)
+    monkeypatch.setattr(codecs.host, "is_freebsd", lambda: True)
     assert codecs.get_hda_codec_ids_without_display() == [
         ("10EC0257", "17AA507E")]
 
@@ -115,7 +115,7 @@ def test_freebsd_group_subsystem_follows_its_parent(monkeypatch):
         ("sysctl", "-b", "dev.hdaa.1.%parent"): "hdacc0",
     })
     _sysctl(monkeypatch, outputs)
-    monkeypatch.setattr(codecs, "_is_freebsd", lambda: True)
+    monkeypatch.setattr(codecs.host, "is_freebsd", lambda: True)
     assert codecs.get_hda_codec_ids() == [
         ("1002AA01", "17AA507E", "ATI R6xx"),
         ("10EC0257", "00AA0100", "Realtek ALC257 (HDMI)"),
@@ -126,21 +126,21 @@ def test_freebsd_codec_without_an_afg_subsystem_is_skipped(monkeypatch):
     outputs = dict(_REAL_SYSCTL)
     del outputs[("sysctl", "-b", "dev.hdaa.1.%pnpinfo")]
     _sysctl(monkeypatch, outputs)
-    monkeypatch.setattr(codecs, "_is_freebsd", lambda: True)
+    monkeypatch.setattr(codecs.host, "is_freebsd", lambda: True)
     assert codecs.get_hda_codec_ids() == [
         ("1002AA01", "00AA0100", "ATI R6xx (HDMI)")]
 
 
 def test_freebsd_with_no_sysctl_sees_no_codecs(monkeypatch):
     # The suite's ATMOS_NO_LIVE_TOOLS is still on: the real tool isn't run.
-    monkeypatch.setattr(codecs, "_is_freebsd", lambda: True)
+    monkeypatch.setattr(codecs.host, "is_freebsd", lambda: True)
     assert codecs.get_hda_codec_ids() == []
 
 
 def test_a_proc_codec_dump_still_wins_on_freebsd(monkeypatch, fake_host):
     _codec_dump(fake_host)
     seen = _sysctl(monkeypatch, _REAL_SYSCTL)
-    monkeypatch.setattr(codecs, "_is_freebsd", lambda: True)
+    monkeypatch.setattr(codecs.host, "is_freebsd", lambda: True)
     assert codecs.get_hda_codec_ids() == [
         ("10EC0285", "103C860F", "fake codec 10ec0285")]
     assert seen == [], "sysctl was read even though /proc/asound had a codec"
@@ -148,7 +148,7 @@ def test_a_proc_codec_dump_still_wins_on_freebsd(monkeypatch, fake_host):
 
 def test_linux_never_reads_freebsd_sysctls(monkeypatch, fake_host):
     _codec_dump(fake_host)
-    monkeypatch.setattr(codecs, "_is_freebsd", lambda: False)
+    monkeypatch.setattr(codecs.host, "is_freebsd", lambda: False)
     monkeypatch.setattr(codecs, "_freebsd_sysctl_nodes",
                         lambda *_: pytest.fail("Linux path read sysctl"))
     assert codecs.get_hda_codec_ids() == [
@@ -157,7 +157,7 @@ def test_linux_never_reads_freebsd_sysctls(monkeypatch, fake_host):
 
 def test_freebsd_pci_subsystem_prefers_the_analog_controller(monkeypatch):
     _sysctl(monkeypatch, _REAL_SYSCTL)
-    monkeypatch.setattr(codecs, "_is_freebsd", lambda: True)
+    monkeypatch.setattr(codecs.host, "is_freebsd", lambda: True)
     # hdac0 is the GPU's HDMI function, whose subsystem is 17AA:0001.
     assert codecs.get_pci_audio_subsystem() == ("17AA", "507E")
 
@@ -170,13 +170,25 @@ def test_freebsd_pci_subsystem_uses_codec_parents_not_unit_numbers(monkeypatch):
         ("sysctl", "-b", "dev.hdacc.1.%parent"): "hdac0",
     })
     _sysctl(monkeypatch, outputs)
-    monkeypatch.setattr(codecs, "_is_freebsd", lambda: True)
+    monkeypatch.setattr(codecs.host, "is_freebsd", lambda: True)
+    assert codecs.get_pci_audio_subsystem() == ("17AA", "0001")
+
+
+def test_freebsd_pci_subsystem_keeps_a_mixed_codec_controller(monkeypatch):
+    # Put both codecs on hdac0: it still carries the Realtek speaker codec,
+    # so it must not be ranked last like an HDMI-only GPU controller. This
+    # matches Linux's "every codec is HDMI" display-only rule.
+    outputs = _alter({
+        ("sysctl", "-b", "dev.hdacc.1.%parent"): "hdac0",
+    })
+    _sysctl(monkeypatch, outputs)
+    monkeypatch.setattr(codecs.host, "is_freebsd", lambda: True)
     assert codecs.get_pci_audio_subsystem() == ("17AA", "0001")
 
 
 def test_freebsd_pci_subsystem_with_no_controller(monkeypatch):
     _sysctl(monkeypatch, {})
-    monkeypatch.setattr(codecs, "_is_freebsd", lambda: True)
+    monkeypatch.setattr(codecs.host, "is_freebsd", lambda: True)
     assert codecs.get_pci_audio_subsystem() is None
 
 
@@ -184,5 +196,12 @@ def test_freebsd_sysctls_select_the_matching_tuning(tmp_path, monkeypatch):
     xml = tmp_path / "DEV_0257_SUBSYS_17AA507E_PCI_SUBSYS_507E17AA.xml"
     xml.write_text("<device_data/>")
     _sysctl(monkeypatch, _REAL_SYSCTL)
-    monkeypatch.setattr(codecs, "_is_freebsd", lambda: True)
+    monkeypatch.setattr(codecs.host, "is_freebsd", lambda: True)
     assert discover.find_tuning_xml(tmp_path) == xml
+
+
+def test_freebsd_detection_is_shared(monkeypatch):
+    monkeypatch.setattr(codecs.host.platform, "system", lambda: "FreeBSD")
+    assert codecs.host.is_freebsd()
+    monkeypatch.setattr(codecs.host.platform, "system", lambda: "Linux")
+    assert not codecs.host.is_freebsd()

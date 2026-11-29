@@ -19,16 +19,10 @@ Standard library only, and nothing runs at import: a handful of reads under
 
 from __future__ import annotations
 
-import platform
 import re
 from pathlib import Path
 
 from lib import host, tool_env
-
-
-def _is_freebsd() -> bool:
-    """True where the machine's audio ids come from sysctl, not /proc and /sys."""
-    return platform.system() == "FreeBSD"
 
 
 # FreeBSD's HDA driver exposes the same two ids that Linux prints in
@@ -170,7 +164,7 @@ def get_hda_codec_ids():
                 subsys_id = line.split("0x", 1)[-1].strip().upper()
         if vendor_id and subsys_id:
             results.append((vendor_id, subsys_id, codec_name))
-    if results or not _is_freebsd():
+    if results or not host.is_freebsd():
         return results
 
     codecs, subsystems, _display, tags = _freebsd_hda_tree()
@@ -299,7 +293,10 @@ def _freebsd_pci_subsystem():
             continue
         children = [codec for codec, (_cnode, name, parent) in codecs.items()
                     if _freebsd_unit(parent, "hdac") == number]
-        is_display = any(
+        # Like Linux's card ranking, a controller is display-only only when
+        # every codec on it is display. A controller carrying both a speaker
+        # codec and HDMI still belongs ahead of a GPU HDMI-only controller.
+        is_display = bool(children) and all(
             codec in display
             or any(word in codecs[codec][1].upper() for word in _DISPLAY_WORDS)
             for codec in children)
@@ -338,7 +335,7 @@ def get_pci_audio_subsystem(
         sdw_bus = SDW_BUS
     sdw_bus = host.path(sdw_bus)
     sound_class, proc_asound = host.path(sound_class), host.path(proc_asound)
-    if _is_freebsd() and not sound_class.is_dir():
+    if host.is_freebsd() and not sound_class.is_dir():
         return _freebsd_pci_subsystem()
     if sdw_bus.is_dir():
         for dev_dir in sorted(sdw_bus.iterdir()):

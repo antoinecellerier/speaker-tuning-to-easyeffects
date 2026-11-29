@@ -186,12 +186,11 @@ Install commands for your distro:
   ```bash
   sudo emerge dev-python/numpy dev-python/scipy dev-python/rich dev-python/rich-argparse
   ```
-- **FreeBSD:**
+- **FreeBSD:** replace `XX` with the two-digit version of the Python you run
+  (the scripts print the matching command for you):
   ```bash
-  sudo pkg install py312-numpy py312-scipy py312-rich py312-rich-argparse
+  sudo pkg install py3XX-numpy py3XX-scipy py3XX-rich py3XX-rich-argparse
   ```
-  The `py312-` names match FreeBSD 15.1's default Python; on another release,
-  use the `py3XX-` names for its Python version.
 - **NixOS:**
   ```bash
   nix-shell -p "python3.withPackages (ps: with ps; [ numpy scipy rich rich-argparse ])"

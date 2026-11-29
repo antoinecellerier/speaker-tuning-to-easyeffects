@@ -850,11 +850,10 @@ def main(argv: list[str] | None = None,
             failure = RuntimeError(
                 f"{exc.name} is not installed for {sys.executable}, the "
                 "Python this ran under, and generating a preset needs it.")
+            system_python = packages.system_python()
             failure.next_step = (
-                ("cta", f"{packages.SYSTEM_PYTHON} has numpy and scipy. "
-                        "Run with it:"),
-                ("cta", "  " + shlex.join([packages.SYSTEM_PYTHON,
-                                           *sys.argv])),
+                ("cta", f"{system_python} has numpy and scipy. Run with it:"),
+                ("cta", "  " + shlex.join([system_python, *sys.argv])),
                 # For a reader who picked this interpreter on purpose.
                 ("dim", "or in a virtualenv:  pip install -r requirements.txt"),
             )

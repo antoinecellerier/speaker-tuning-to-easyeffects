@@ -93,8 +93,8 @@ Versions are date-based (`vYYYY.MM`). Watch this repository on GitHub
 
 ### Added
 
-- Lenovo machine type and audio codec IDs are detected on FreeBSD as well as
-  Linux, so a run no longer stops with "no HDA codecs".
+- Audio codec IDs are detected on FreeBSD for automatic tuning lookup, and the
+  Lenovo fetcher reads the machine type from SMBIOS there.
 
 ## v2026.11.1 — `--help` Works Again on Python 3.15
 

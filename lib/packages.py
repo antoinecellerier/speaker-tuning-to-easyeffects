@@ -185,18 +185,20 @@ _NAMES = {
                   SUSE: "easyeffects", ARCH: "easyeffects",
                   ALPINE: "easyeffects", GENTOO: "media-sound/easyeffects",
                   FREEBSD: "easyeffects", NIXOS: "easyeffects"},
-    # FreeBSD's Python packages are named for the interpreter they build for;
-    # py312-* matches the default Python on 15.1, the release these rows were
-    # checked on (2026-11-29, `pkg search` against its own repository).
+    # FreeBSD's Python packages are named for the interpreter they build for.
+    # Fill {version} from the running interpreter in names(), so the hint stays
+    # right when the system Python or the command used to run this script moves.
     NUMPY: {DEBIAN: "python3-numpy", FEDORA: "python3-numpy",
             SUSE: "python3-numpy", ARCH: "python-numpy", ALPINE: "py3-numpy",
-            GENTOO: "dev-python/numpy", FREEBSD: "py312-numpy", NIXOS: "numpy"},
+            GENTOO: "dev-python/numpy", FREEBSD: "py{version}-numpy",
+            NIXOS: "numpy"},
     SCIPY: {DEBIAN: "python3-scipy", FEDORA: "python3-scipy",
             SUSE: "python3-scipy", ARCH: "python-scipy", ALPINE: "py3-scipy",
-            GENTOO: "dev-python/scipy", FREEBSD: "py312-scipy", NIXOS: "scipy"},
+            GENTOO: "dev-python/scipy", FREEBSD: "py{version}-scipy",
+            NIXOS: "scipy"},
     RICH: {DEBIAN: "python3-rich", FEDORA: "python3-rich",
            SUSE: "python3-rich", ARCH: "python-rich", ALPINE: "py3-rich",
-           GENTOO: "dev-python/rich", FREEBSD: "py312-rich", NIXOS: "rich"},
+           GENTOO: "dev-python/rich", FREEBSD: "py{version}-rich", NIXOS: "rich"},
     # No Alpine row: `py3-rich-argparse` does not exist there, and `apk add`
     # fails the whole transaction on one unknown name — so naming it would
     # have cost the reader the three packages that do exist.
@@ -205,7 +207,7 @@ _NAMES = {
                     SUSE: "python3-rich-argparse",
                     ARCH: "python-rich-argparse",
                     GENTOO: "dev-python/rich-argparse",
-                    FREEBSD: "py312-rich-argparse", NIXOS: "rich-argparse"},
+                    FREEBSD: "py{version}-rich-argparse", NIXOS: "rich-argparse"},
     INNOEXTRACT: {DEBIAN: "innoextract", FEDORA: "innoextract",
                   SUSE: "innoextract", ARCH: "innoextract",
                   ALPINE: "innoextract", GENTOO: "app-arch/innoextract",
@@ -411,6 +413,11 @@ def family(path=Path("/etc/os-release")) -> str:
     return ""
 
 
+def _freebsd_python_version() -> str:
+    """The Python ABI tag FreeBSD's Python packages use, e.g. "312"."""
+    return f"{sys.version_info[0]}{sys.version_info[1]}"
+
+
 def names(keys, fam: str) -> list[str]:
     """The package names for `keys` on `fam`, in the order given.
 
@@ -418,9 +425,19 @@ def names(keys, fam: str) -> list[str]:
     `spa-json-dump` are separate keys precisely because openSUSE and Alpine
     split them, and on Debian both resolve to `pipewire-bin` — which listed
     twice makes a correct command look like a bug.
+
+    FreeBSD names its Python packages for the interpreter ABI, so those cells
+    are templates filled from the interpreter that is actually running.
     """
-    return list(dict.fromkeys(
-        _NAMES[k][fam] for k in keys if fam in _NAMES.get(k, {})))
+    out = []
+    for key in keys:
+        if fam not in _NAMES.get(key, {}):
+            continue
+        name = _NAMES[key][fam]
+        if fam == FREEBSD and key in PYTHON_KEYS:
+            name = name.format(version=_freebsd_python_version())
+        out.append(name)
+    return list(dict.fromkeys(out))
 
 
 def _nixos_command(keys) -> str:

@@ -232,7 +232,7 @@ def test_freebsd_machine_type_parsing(monkeypatch, maker, sku, product, expect):
         "smbios.system.sku": sku,
         "smbios.system.product": product,
     }
-    monkeypatch.setattr(g, "_is_freebsd", lambda: True)
+    monkeypatch.setattr(g.host, "is_freebsd", lambda: True)
     monkeypatch.setattr(g, "_kenv", lambda key: fields.get(key, ""))
     assert g.machine_type() == expect
 
@@ -244,7 +244,7 @@ def test_freebsd_dmi_maps_sysfs_fields_to_kenv_keys(monkeypatch):
         seen.append(key)
         return "value"
 
-    monkeypatch.setattr(g, "_is_freebsd", lambda: True)
+    monkeypatch.setattr(g.host, "is_freebsd", lambda: True)
     monkeypatch.setattr(g, "_kenv", kenv)
     assert [g._dmi(f) for f in ("sys_vendor", "product_sku", "product_name")] == [
         "value"] * 3
