@@ -774,8 +774,8 @@ def test_wrapper_refuses_flags_uninstall_would_ignore(tree, argv):
 def test_a_flag_added_later_is_refused_until_kept():
     """The allowlist fails closed: nobody has to remember to list a new
     flag as conflicting."""
-    import argparse
-    parser = argparse.ArgumentParser()
+    from lib import console
+    parser = console._Parser()
     uninstall.add_args(parser.add_argument, "remove")
     parser.add_argument("--brand-new", default=None)
     args = parser.parse_args(["--uninstall", "--brand-new", "x"])

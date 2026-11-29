@@ -426,7 +426,7 @@ def _attach_completers(parser: argparse.ArgumentParser) -> None:
         "autoload_sink": _complete_sink_names,
         "autoload":      _complete_preset_names,
     }
-    for action in parser._actions:
+    for action in parser.actions:
         completer = completers.get(action.dest)
         if completer is not None:
             action.completer = completer

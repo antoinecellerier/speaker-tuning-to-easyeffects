@@ -43,6 +43,67 @@ SCRIPTS = (
 )
 
 
+# --- the parser's own action list -----------------------------------------
+
+@pytest.mark.parametrize("build", [
+    dolby_to_easyeffects.build_parser, ee_to_pipewire.build_parser,
+    dolby_to_pipewire.build_parser,
+], ids=["dolby_to_easyeffects", "ee_to_pipewire", "dolby_to_pipewire"])
+def test_the_parser_lists_every_action_argparse_holds(build):
+    """`parser.actions` is what the completers, --uninstall's refusal and the
+    --help colouring walk, so that `lib/` and the scripts read no private
+    argparse name (#177). An argument added by a route the parser doesn't
+    record would be missing from all three, silently. argparse's own list
+    is the oracle.
+    """
+    parser = build([])
+    assert parser.actions == parser._actions
+    assert len({id(a) for a in parser.actions}) == len(parser.actions)
+
+
+def test_a_mutually_exclusive_group_is_listed_too():
+    from lib import console
+    parser = console._Parser()
+    group = parser.add_argument_group("g").add_mutually_exclusive_group()
+    group.add_argument("--a", action="store_true")
+    parser.add_mutually_exclusive_group().add_argument("--b")
+    assert parser.actions == parser._actions
+
+
+def test_a_route_the_parser_cannot_list_is_refused():
+    from lib import console
+    parser = console._Parser()
+    with pytest.raises(NotImplementedError):
+        parser.add_subparsers()
+    with pytest.raises(NotImplementedError):
+        parser.add_argument_group("g").add_argument_group("nested")
+    with pytest.raises(NotImplementedError):
+        console._Parser(parents=[console._Parser(add_help=False)])
+
+
+def test_no_private_argparse_name_is_read_or_overridden():
+    """The scripts and `lib/` stay on argparse's documented names: nothing
+    reads an underscore attribute of a parser, and no parser or formatter
+    subclass defines an underscore method. argparse changes those between
+    Python releases without notice (#177).
+    """
+    import argparse
+    import ast
+    private = {n for cls in (argparse.ArgumentParser, argparse.HelpFormatter)
+               for n in dir(cls) if n.startswith("_") and not n.startswith("__")}
+    private |= {"_actions", "_action_groups", "_option_string_actions",
+                "_group_actions", "_mutually_exclusive_groups"}
+    found = []
+    for path in [*SCRIPTS, *sorted((REPO / "lib").rglob("*.py"))]:
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            name = (node.attr if isinstance(node, ast.Attribute)
+                    else node.name if isinstance(node, ast.FunctionDef)
+                    else None)
+            if name in private:
+                found.append(f"{path.relative_to(REPO)}:{node.lineno} {name}")
+    assert not found, found
+
+
 # --- completer coverage ---------------------------------------------------
 
 def _value_taking(parser):

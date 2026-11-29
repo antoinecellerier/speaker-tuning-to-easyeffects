@@ -127,37 +127,130 @@ _COLOR_KEYS = {"rich": packages.RICH, "rich-argparse": packages.RICH_ARGPARSE}
 _HELP_HINT = "Run with --help to see usage and all options."
 
 
-class _HelpHintParser(argparse.ArgumentParser):
-    """ArgumentParser that appends a --help pointer to usage errors, so a
+class _AsWritten(str):
+    """An epilog to print line for line, where argparse would re-wrap it.
+
+    argparse collapses an epilog's whitespace and wraps it to the terminal,
+    as it does the description. That is right for prose and wrong for an
+    install command, which folds at its own spaces on an 80-column terminal
+    and stops being runnable. The same rule ``lib/doctor.py``'s ``emit_check``
+    states: prose wraps, commands are printed as given. `_Parser` prints one
+    of these itself; descriptions still wrap.
+    """
+
+
+_UNLISTED = "{} would add arguments that _Parser.actions doesn't list"
+
+
+class _RecordingGroup:
+    """An argument group that also lists each argument on its parser."""
+
+    def __init__(self, group, actions):
+        self._group = group
+        self._recorded = actions
+
+    def add_argument(self, *names, **kwargs):
+        action = self._group.add_argument(*names, **kwargs)
+        self._recorded.append(action)
+        return action
+
+    def add_mutually_exclusive_group(self, **kwargs):
+        return _RecordingGroup(
+            self._group.add_mutually_exclusive_group(**kwargs), self._recorded)
+
+    def add_argument_group(self, *args, **kwargs):
+        raise NotImplementedError(_UNLISTED.format("a nested group"))
+
+    def __getattr__(self, name):
+        return getattr(self._group, name)
+
+
+class _Parser(argparse.ArgumentParser):
+    """ArgumentParser with what the three scripts need beyond argparse, built
+    on its documented methods alone.
+
+    argparse's underscore names change between Python releases (#177). So
+    this keeps its own list of what was added, ``actions`` in the order
+    added, for the callers that walk every option, and appends an
+    `_AsWritten` epilog itself. The routes it can't list are refused, here
+    and on `_RecordingGroup`: ``--uninstall`` fails closed on that list.
+    """
+
+    def __init__(self, *args, **kwargs):
+        # Before argparse's own __init__, which adds -h through add_argument.
+        self.actions = []
+        self._groups_record = False
+        self.epilog_as_written = None
+        if kwargs.get("parents"):
+            raise NotImplementedError(_UNLISTED.format("parents="))
+        if isinstance(kwargs.get("epilog"), _AsWritten):
+            self.epilog_as_written = kwargs.pop("epilog")
+        super().__init__(*args, **kwargs)
+        # Only from here on: argparse makes its two default groups through
+        # add_argument_group and keeps them for its own use.
+        self._groups_record = True
+
+    def add_argument(self, *names, **kwargs):
+        action = super().add_argument(*names, **kwargs)
+        self.actions.append(action)
+        return action
+
+    def add_argument_group(self, *args, **kwargs):
+        group = super().add_argument_group(*args, **kwargs)
+        return (_RecordingGroup(group, self.actions)
+                if self._groups_record else group)
+
+    def add_mutually_exclusive_group(self, **kwargs):
+        group = super().add_mutually_exclusive_group(**kwargs)
+        return (_RecordingGroup(group, self.actions)
+                if self._groups_record else group)
+
+    def add_subparsers(self, **kwargs):
+        raise NotImplementedError(_UNLISTED.format("add_subparsers"))
+
+    def format_help(self, *args, **kwargs):
+        """argparse's help, then the `_AsWritten` epilog where argparse
+        would have put a wrapped one. The arguments pass through: Python
+        3.15's ``print_help`` hands this the formatter it built."""
+        text = super().format_help(*args, **kwargs)
+        if self.epilog_as_written:
+            text += f"\n{self.epilog_as_written}\n"
+        return text
+
+
+class _HelpHintParser(_Parser):
+    """`_Parser` that appends a --help pointer to usage errors, so a
     bad/unknown flag gets the same 'Run with --help' nudge that runtime
     errors get from the top-level handler. Mirrors argparse's default
     error(): usage synopsis to stderr, then 'prog: error: message', exit 2.
     """
 
+    def __init__(self, *args, formatter_class=argparse.HelpFormatter,
+                 **kwargs):
+        def formatter(**formatter_kwargs):
+            """`formatter_class`, plus a highlight per ``choices=`` option.
+
+            Built per parser and per formatter, because rich-argparse colours
+            each argument's help as it is added: a rule that names an
+            option's values must exist before the first help string is
+            rendered, and the parser is the only thing that knows every
+            option's ``choices`` by then. The class-level ``highlights`` list
+            stays untouched, so one parser's rules never leak into another
+            built in the same process (the tests build all three).
+            """
+            made = formatter_class(**formatter_kwargs)
+            if (_HelpFormatter is not argparse.HelpFormatter
+                    and isinstance(made, _HelpFormatter)):
+                made.highlights = [*made.highlights,
+                                   *_choice_highlights(self.actions)]
+            return made
+
+        # argparse only ever calls formatter_class, so a function serves.
+        super().__init__(*args, formatter_class=formatter, **kwargs)
+
     def error(self, message):
         self.print_usage(sys.stderr)
         self.exit(2, f"{self.prog}: error: {message}\n{_HELP_HINT}\n")
-
-    def _get_formatter(self, **kwargs):
-        """argparse's formatter, plus a highlight per ``choices=`` option.
-
-        ``kwargs`` pass through untouched: this is a private argparse hook,
-        and Python 3.15 calls it with ``file=``.
-
-        Built here, and per instance, because rich-argparse colours each
-        argument's help as it is added: a rule that names an option's values
-        must exist before the first help string is rendered, and the parser
-        is the only thing that knows every option's ``choices`` by then. The
-        class-level ``highlights`` list stays untouched, so one parser's rules
-        never leak into another built in the same process (the tests build
-        all three).
-        """
-        formatter = super()._get_formatter(**kwargs)
-        if (_HelpFormatter is not argparse.HelpFormatter
-                and isinstance(formatter, _HelpFormatter)):
-            formatter.highlights = [*formatter.highlights,
-                                    *_choice_highlights(self._actions)]
-        return formatter
 
 
 def _choice_highlights(actions) -> list[str]:
@@ -452,31 +545,6 @@ def add_color_and_version_args(add) -> None:
     )
 
 
-def _raw_epilog(base, epilog: str):
-    """`base`, but printing `epilog` exactly as composed.
-
-    argparse renders the epilog through the same ``_fill_text`` as the
-    description: whitespace collapsed, then re-wrapped to the terminal. That
-    is right for prose and wrong for the one thing this epilog carries: an
-    install command, which folds at its own spaces on an 80-column terminal
-    and stops being runnable. The same rule ``lib/doctor.py``'s ``emit_check``
-    states: prose wraps, commands are printed as given.
-
-    A subclass per call rather than a formatter flag, because the epilog is
-    the only text that must survive intact — descriptions, including the
-    generator's long tuning-input group description, still wrap. Matched by
-    value: this is the string the caller built two lines up, and no
-    description in any of the three parsers is equal to it.
-    """
-    class _RawEpilogFormatter(base):
-        def _fill_text(self, text, width, indent):
-            if text == epilog:
-                return "\n".join(indent + line for line in text.splitlines())
-            return super()._fill_text(text, width, indent)
-
-    return _RawEpilogFormatter
-
-
 def help_style(argv: list[str] | None = None):
     """The two argparse knobs colour costs: ``(formatter_class, epilog)``.
 
@@ -489,9 +557,11 @@ def help_style(argv: list[str] | None = None):
 
     Returns the two values rather than a built parser. All three entry points
     want the same formatter and the same epilog, but not the same parser class:
-    ``ee_to_pipewire.py`` builds a bare ``argparse.ArgumentParser`` where the
-    other two build ``_HelpHintParser``. Taking that class as a parameter would
-    hide the one place they differ behind the thing they share.
+    ``ee_to_pipewire.py`` builds a plain ``_Parser`` where the other two build
+    ``_HelpHintParser``. Taking that class as a parameter would hide the one
+    place they differ behind the thing they share. The epilog is an
+    `_AsWritten` when it carries commands, which only a `_Parser` prints
+    unwrapped.
     """
     _argv = sys.argv[1:] if argv is None else argv
     formatter_class = (argparse.HelpFormatter
@@ -520,8 +590,8 @@ def help_style(argv: list[str] | None = None):
                                         "  ")
                  if fam else ())
         if steps:
-            epilog = "\n".join([tip + ":"] + [text for _style, text in steps])
-            formatter_class = _raw_epilog(formatter_class, epilog)
+            epilog = _AsWritten(
+                "\n".join([tip + ":"] + [text for _style, text in steps]))
         else:
             epilog = (tip + f" (see {packages.README_INSTALL_SECTION} for "
                       "distro packages).")

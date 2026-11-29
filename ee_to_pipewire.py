@@ -310,7 +310,7 @@ def add_general_args(container, *, only=None):
 
 def build_parser(argv: list[str] | None = None) -> argparse.ArgumentParser:
     formatter_class, epilog = console.help_style(argv)
-    parser = argparse.ArgumentParser(
+    parser = console._Parser(
         description="Convert an EasyEffects output preset to a PipeWire "
                     "filter-chain .conf. The conf keeps the preset as "
                     "converted, so re-run this converter after regenerating "
@@ -375,7 +375,7 @@ def _attach_completers(parser: argparse.ArgumentParser) -> None:
         "target_sink":        _complete_sink_names,
         "target_object":      _complete_sink_names,
     }
-    for action in parser._actions:
+    for action in parser.actions:
         completer = completers.get(action.dest)
         if completer is not None:
             action.completer = completer

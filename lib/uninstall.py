@@ -82,7 +82,7 @@ def requested(parser, args, keep: set[str]) -> bool:
     kept = keep | _ALWAYS_KEPT
     given = [action.option_strings[0] if action.option_strings
              else action.dest
-             for action in parser._actions
+             for action in parser.actions
              if action.dest not in kept and action.default != argparse.SUPPRESS
              and getattr(args, action.dest, action.default) != action.default]
     if given:
