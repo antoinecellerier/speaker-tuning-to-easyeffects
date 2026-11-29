@@ -91,6 +91,11 @@ Versions are date-based (`vYYYY.MM`). Watch this repository on GitHub
 
 ## Unreleased
 
+## v2026.11.1 — `--help` Works Again on Python 3.15
+
+Fixes the `--help` crash on Python 3.15. Nothing else about the scripts'
+behaviour or the generated presets changes.
+
 ### Fixed
 
 - `--help` and the usage line printed after a mistyped flag no longer crash
