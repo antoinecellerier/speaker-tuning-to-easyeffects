@@ -29,6 +29,7 @@ def test_id_places_the_common_families(tmp_path):
                             ("opensuse-tumbleweed", packages.SUSE),
                             ("alpine", packages.ALPINE),
                             ("gentoo", packages.GENTOO),
+                            ("freebsd", packages.FREEBSD),
                             ("nixos", packages.NIXOS)):
         path = _os_release(tmp_path, f'ID={ident}\nPRETTY_NAME="x"\n')
         assert packages.family(path) == expected, ident
@@ -45,6 +46,20 @@ def test_id_like_places_the_derivatives(tmp_path):
 
     path = _os_release(tmp_path, "ID=someneworkdistro\nID_LIKE=arch\n")
     assert packages.family(path) == packages.ARCH
+
+
+def test_freebsd_python_names_follow_the_running_interpreter(monkeypatch):
+    assert packages._freebsd_python_version() == (
+        f"{packages.sys.version_info[0]}{packages.sys.version_info[1]}")
+    monkeypatch.setattr(packages, "_freebsd_python_version", lambda: "313")
+    assert packages.names(packages.PYTHON_KEYS, packages.FREEBSD) == [
+        "py313-numpy", "py313-scipy", "py313-rich",
+        "py313-rich-argparse"]
+
+
+def test_freebsd_system_python_is_the_ports_interpreter(monkeypatch):
+    monkeypatch.setattr(packages, "family", lambda: packages.FREEBSD)
+    assert packages.system_python() == packages.FREEBSD_PYTHON
 
 
 def test_an_unplaceable_machine_gets_no_command(tmp_path):

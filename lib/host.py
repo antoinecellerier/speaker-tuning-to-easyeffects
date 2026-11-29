@@ -34,6 +34,16 @@ HOST_PREFIXES = ("/proc/", "/sys/", "/etc/", "/lib/firmware",
                  "/var/lib/flatpak/", "/run/.containerenv")
 
 
+def is_freebsd() -> bool:
+    """True on FreeBSD, whose machine ids live in sysctl and kenv.
+
+    Kept here so the hardware readers and the Lenovo fetcher agree on which
+    operating system needs that route; one caller cannot quietly extend its
+    matches without the other.
+    """
+    return platform.system() == "FreeBSD"
+
+
 def path(location: str | os.PathLike) -> Path:
     """``location`` as this process should read it: re-rooted under
     ``ATMOS_HOST_ROOT`` when that is set and ``location`` is a host path."""
