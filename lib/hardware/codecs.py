@@ -37,7 +37,10 @@ _FREEBSD_SUBDEVICE_RE = re.compile(r"\bsubdevice=0x([0-9a-fA-F]{4})\b")
 # `dev.*.%parent` holds the parent's nameunit, e.g. "hdac1" or "hdacc0".
 # hdac, hdacc, hdaa and pcm each get their own unit numbers, so equal numbers
 # are no evidence of a parent/child relationship.
-_FREEBSD_TAG_RE = re.compile(r"\(([^)]*)\)")
+# A PCM description ends in the tag that says what it carries, e.g.
+# "ATI R6xx (HDMI)". The last group, because a codec hdacc has no name for
+# reads "NVIDIA (0x0080)" and its PCM "NVIDIA (0x0080) (HDMI/DP 8ch)".
+_FREEBSD_TAG_RE = re.compile(r"\(([^()]*)\)\s*$")
 _DISPLAY_WORDS = ("HDMI", "DISPLAYPORT")
 
 
@@ -139,13 +142,17 @@ def get_hda_codec_ids():
     """Read HDA codec names and subsystem IDs from the machine.
 
     Linux reads ``/proc/asound/card*/codec*``; FreeBSD reads the codec and
-    audio-function-group sysctls joined by their parent links. A codec dump
-    under ``ATMOS_HOST_ROOT`` wins on either OS, which is what keeps
+    audio-function-group sysctls joined by their parent links. Under
+    ``ATMOS_HOST_ROOT`` the tree is read on either OS, which is what keeps
     ``tools/fake_host.py``'s synthetic tree readable everywhere.
 
     Returns a list of (vendor_id, subsystem_id, codec_name) tuples, e.g.
     [("10EC0287", "17AA22E6", "Realtek ALC287")].
     """
+    # Not under a host root: sysctl would put the real codecs beside a tree
+    # that holds none, such as a SoundWire-only device's.
+    if host.live_freebsd():
+        return _freebsd_hda_codec_ids()
     results = []
     for codec_path in sorted(host.path("/proc/asound").glob("card*/codec*")):
         try:
@@ -164,9 +171,11 @@ def get_hda_codec_ids():
                 subsys_id = line.split("0x", 1)[-1].strip().upper()
         if vendor_id and subsys_id:
             results.append((vendor_id, subsys_id, codec_name))
-    if results or not host.is_freebsd():
-        return results
+    return results
 
+
+def _freebsd_hda_codec_ids():
+    """`get_hda_codec_ids` from FreeBSD's sysctls."""
     codecs, subsystems, _display, tags = _freebsd_hda_tree()
     ids = []
     for number, (node, name, _parent) in sorted(codecs.items()):
@@ -291,16 +300,17 @@ def _freebsd_pci_subsystem():
         device = _FREEBSD_SUBDEVICE_RE.search(pnp)
         if not (vendor and device):
             continue
-        children = [codec for codec, (_cnode, name, parent) in codecs.items()
+        children = [codec for codec, (_cnode, _name, parent) in codecs.items()
                     if _freebsd_unit(parent, "hdac") == number]
-        # Like Linux's card ranking, a controller is display-only only when
-        # every codec on it is display. A controller carrying both a speaker
-        # codec and HDMI still belongs ahead of a GPU HDMI-only controller.
-        is_display = bool(children) and all(
-            codec in display
-            or any(word in codecs[codec][1].upper() for word in _DISPLAY_WORDS)
-            for codec in children)
-        ranked.append((is_display, number,
+        # Linux's card ranking (`_card_pci_preference`): 0 for a controller
+        # with a speaker codec, HDMI beside it or not; 1 for one with no
+        # codec; 2 for a GPU's HDMI-only one. Display is judged by the PCM
+        # tags alone, since hdacc's codec names never say HDMI.
+        if not children:
+            rank = 1
+        else:
+            rank = 2 if all(codec in display for codec in children) else 0
+        ranked.append((rank, number,
                        (vendor.group(1).upper(), device.group(1).upper())))
     return min(ranked)[2] if ranked else None
 
@@ -335,7 +345,8 @@ def get_pci_audio_subsystem(
         sdw_bus = SDW_BUS
     sdw_bus = host.path(sdw_bus)
     sound_class, proc_asound = host.path(sound_class), host.path(proc_asound)
-    if host.is_freebsd() and not sound_class.is_dir():
+    # A tree the caller passed in still wins, as it does on Linux.
+    if host.live_freebsd() and not sound_class.is_dir():
         return _freebsd_pci_subsystem()
     if sdw_bus.is_dir():
         for dev_dir in sorted(sdw_bus.iterdir()):

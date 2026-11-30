@@ -68,6 +68,18 @@ def _alter(changes):
     return {**_REAL_SYSCTL, **changes}
 
 
+@pytest.fixture(autouse=True)
+def _no_host_root_unless_faked(request, monkeypatch):
+    """These cases stand for a live FreeBSD machine, which has no host root.
+
+    The suite's own empty root still re-roots every path, so nothing here
+    reads this machine. A case that takes ``fake_host`` keeps the real answer:
+    it is about what a host root does to the sysctl route.
+    """
+    if "fake_host" not in request.fixturenames:
+        monkeypatch.setattr(codecs.host, "re_rooted", lambda: False)
+
+
 def _sysctl(monkeypatch, outputs):
     """Serve *outputs* from ``tool_env.run``; return the argv list it saw."""
     seen = []
@@ -137,13 +149,26 @@ def test_freebsd_with_no_sysctl_sees_no_codecs(monkeypatch):
     assert codecs.get_hda_codec_ids() == []
 
 
-def test_a_proc_codec_dump_still_wins_on_freebsd(monkeypatch, fake_host):
+def test_a_host_root_codec_dump_is_read_on_freebsd(monkeypatch, fake_host):
     _codec_dump(fake_host)
     seen = _sysctl(monkeypatch, _REAL_SYSCTL)
     monkeypatch.setattr(codecs.host, "is_freebsd", lambda: True)
     assert codecs.get_hda_codec_ids() == [
         ("10EC0285", "103C860F", "fake codec 10ec0285")]
-    assert seen == [], "sysctl was read even though /proc/asound had a codec"
+    assert seen == [], "sysctl was read under a host root"
+
+
+def test_a_host_root_without_codecs_keeps_freebsd_sysctls_out(monkeypatch,
+                                                              fake_host):
+    # A tree for a SoundWire-only device holds no HDA codec dump. The real
+    # machine's codecs and controller must not show up beside it.
+    fake_host("/etc/os-release", "ID=freebsd\n")
+    seen = _sysctl(monkeypatch, _REAL_SYSCTL)
+    monkeypatch.setattr(codecs.host, "is_freebsd", lambda: True)
+    assert codecs.host.re_rooted()
+    assert codecs.get_hda_codec_ids() == []
+    assert codecs.get_pci_audio_subsystem() is None
+    assert seen == [], "sysctl was read beside the host root's tree"
 
 
 def test_linux_never_reads_freebsd_sysctls(monkeypatch, fake_host):
@@ -184,6 +209,43 @@ def test_freebsd_pci_subsystem_keeps_a_mixed_codec_controller(monkeypatch):
     _sysctl(monkeypatch, outputs)
     monkeypatch.setattr(codecs.host, "is_freebsd", lambda: True)
     assert codecs.get_pci_audio_subsystem() == ("17AA", "0001")
+
+
+def test_freebsd_pci_subsystem_ranks_a_codecless_controller_below_speakers(
+        monkeypatch):
+    # Put both codecs on hdac1, leaving hdac0 with none. hdac0 has the lower
+    # unit number, but a controller with no codec can't be the speakers'.
+    outputs = _alter({
+        ("sysctl", "-b", "dev.hdacc.0.%parent"): "hdac1",
+    })
+    _sysctl(monkeypatch, outputs)
+    monkeypatch.setattr(codecs.host, "is_freebsd", lambda: True)
+    assert codecs.get_pci_audio_subsystem() == ("17AA", "507E")
+
+
+def test_freebsd_pci_subsystem_ranks_a_codecless_controller_above_hdmi(
+        monkeypatch):
+    # The Realtek codec's parent can't be read, so hdac1 has no codec. It is
+    # still a better answer than hdac0, which is known to be the GPU's.
+    outputs = _alter({("sysctl", "-b", "dev.hdacc.1.%parent"): ""})
+    _sysctl(monkeypatch, outputs)
+    monkeypatch.setattr(codecs.host, "is_freebsd", lambda: True)
+    assert codecs.get_pci_audio_subsystem() == ("17AA", "507E")
+
+
+def test_freebsd_display_tag_is_read_past_an_unnamed_codecs_id(monkeypatch):
+    # hdacc prints a codec it has no name for with its id in parentheses, so
+    # the PCM description carries two groups and the tag is the last one.
+    outputs = _alter({
+        ("sysctl", "-b", "dev.hdacc.0.%desc"): "NVIDIA (0x0080) HDA CODEC",
+        **{("sysctl", "-b", f"dev.pcm.{n}.%desc"):
+           "NVIDIA (0x0080) (HDMI/DP 8ch)" for n in range(3)},
+    })
+    _sysctl(monkeypatch, outputs)
+    monkeypatch.setattr(codecs.host, "is_freebsd", lambda: True)
+    assert codecs.get_hda_codec_ids_without_display() == [
+        ("10EC0257", "17AA507E")]
+    assert codecs.get_pci_audio_subsystem() == ("17AA", "507E")
 
 
 def test_freebsd_pci_subsystem_with_no_controller(monkeypatch):

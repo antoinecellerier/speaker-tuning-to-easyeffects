@@ -35,13 +35,31 @@ HOST_PREFIXES = ("/proc/", "/sys/", "/etc/", "/lib/firmware",
 
 
 def is_freebsd() -> bool:
-    """True on FreeBSD, whose machine ids live in sysctl and kenv.
+    """True when the running OS is FreeBSD.
 
-    Kept here so the hardware readers and the Lenovo fetcher agree on which
-    operating system needs that route; one caller cannot quietly extend its
-    matches without the other.
+    One answer for every caller: the hardware readers and the Lenovo fetcher,
+    which find machine ids in sysctl and kenv there, and `lib.packages`, which
+    finds the system Python under /usr/local. It is the real OS on purpose,
+    and ``ATMOS_HOST_ROOT`` does not change it.
     """
     return platform.system() == "FreeBSD"
+
+
+def re_rooted() -> bool:
+    """True when ``ATMOS_HOST_ROOT`` stands in for this machine's own state.
+
+    For a reader that asks the machine some other way than a host path, such
+    as FreeBSD's sysctl: under a host root it must not ask at all, or the
+    real machine's hardware shows up beside the tree's.
+    """
+    return bool(os.environ.get(HOST_ROOT))
+
+
+def live_freebsd() -> bool:
+    """True when the machine is asked the FreeBSD way: sysctl, kenv, ps and
+    procstat, where Linux has /proc and /sys. A host root replaces the
+    machine on any OS, so nothing is asked that way under one."""
+    return is_freebsd() and not re_rooted()
 
 
 def path(location: str | os.PathLike) -> Path:
