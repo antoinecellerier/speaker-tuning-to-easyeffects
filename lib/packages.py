@@ -48,6 +48,7 @@ package manager has; Debian 12 and stable, openSUSE Leap 16.0 and Arch (with
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -413,8 +414,42 @@ def family(path=Path("/etc/os-release")) -> str:
     return ""
 
 
+# Where FreeBSD's ports install interpreters. A `py312-*` package brings only
+# `python3.12`; the unversioned `python3` is the separate `python3` package's
+# link (15.1, read in a VM: docs/development.md "On FreeBSD, in a VM").
+_FREEBSD_PYTHON_DIR = Path("/usr/local/bin")
+_FREEBSD_PYTHON_RE = re.compile(r"python3\.(\d+)")
+
+
+def _freebsd_ports_python(bindir: Path | None = None) -> Path | None:
+    """FreeBSD's ports Python, or None: the `python3` link, else the running
+    interpreter when it is a ports one, else the highest-numbered
+    `python3.N`. Without the link nothing names the default, and the one this
+    run is on is likelier to be it than a newer one installed beside it."""
+    bindir = _FREEBSD_PYTHON_DIR if bindir is None else bindir
+    if (bindir / "python3").exists():
+        return bindir / "python3"
+    running = Path(sys.executable or "").resolve()
+    if (running.parent == bindir.resolve()
+            and _FREEBSD_PYTHON_RE.fullmatch(running.name)):
+        return bindir / running.name
+    versioned = [p for p in bindir.glob("python3.*")
+                 if _FREEBSD_PYTHON_RE.fullmatch(p.name)]
+    return max(versioned, default=None,
+               key=lambda p: int(p.name.partition(".")[2]))
+
+
 def _freebsd_python_version() -> str:
-    """The Python ABI tag FreeBSD's Python packages use, e.g. "312"."""
+    """The tag FreeBSD's Python packages carry, e.g. "312".
+
+    The ports Python's when this is FreeBSD and one is installed, because the
+    repository builds them for that one version; else the running
+    interpreter's, the best guess left.
+    """
+    found = _freebsd_ports_python() if host.is_freebsd() else None
+    match = found and _FREEBSD_PYTHON_RE.fullmatch(found.resolve().name)
+    if match:
+        return f"3{match.group(1)}"
     return f"{sys.version_info[0]}{sys.version_info[1]}"
 
 
@@ -427,7 +462,7 @@ def names(keys, fam: str) -> list[str]:
     twice makes a correct command look like a bug.
 
     FreeBSD names its Python packages for the interpreter ABI, so those cells
-    are templates filled from the interpreter that is actually running.
+    are templates `_freebsd_python_version` fills.
     """
     out = []
     for key in keys:
@@ -781,17 +816,21 @@ def install_steps(keys, see: str = PLUGINS_SECTION, indent: str = "",
     return tuple((style, f"{indent}{text}") for style, text in out)
 
 
-# Where every family that names a system package installs it for. NixOS has
-# no such path, and the probe below then finds nothing to ask.
-SYSTEM_PYTHON = "/usr/bin/python3"
-# FreeBSD keeps base system tools in /usr and ports in /usr/local; its
-# python3 is a port, so /usr/bin/python3 does not exist there.
-FREEBSD_PYTHON = "/usr/local/bin/python3"
-
-
 def system_python() -> str:
-    """The interpreter the probe below asks, on this machine."""
-    return FREEBSD_PYTHON if family() == FREEBSD else SYSTEM_PYTHON
+    """The interpreter this machine's system Python packages install for.
+
+    ``/usr/bin/python3`` wherever a family names a system package, except on
+    FreeBSD: python3 is a port there, and `_freebsd_ports_python` finds it
+    under ``/usr/local``. NixOS has no such path, and the probe below then
+    finds nothing to ask.
+
+    Keyed on the running OS, not on `family()`: the probe runs on this
+    machine even when ``ATMOS_HOST_ROOT`` re-roots ``/etc/os-release``.
+    """
+    if host.is_freebsd():
+        return str(_freebsd_ports_python() or _FREEBSD_PYTHON_DIR / "python3")
+    return "/usr/bin/python3"
+
 
 # The oldest Python these scripts run on: RHEL, Rocky and Alma 9's.
 MIN_PYTHON = (3, 9)

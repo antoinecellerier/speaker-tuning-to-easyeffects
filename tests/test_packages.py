@@ -9,6 +9,7 @@ differently from the one we happen to develop on.
 from __future__ import annotations
 
 import subprocess
+import sys
 
 import pytest
 
@@ -49,6 +50,7 @@ def test_id_like_places_the_derivatives(tmp_path):
 
 
 def test_freebsd_python_names_follow_the_running_interpreter(monkeypatch):
+    monkeypatch.setattr(packages.host, "is_freebsd", lambda: False)
     assert packages._freebsd_python_version() == (
         f"{packages.sys.version_info[0]}{packages.sys.version_info[1]}")
     monkeypatch.setattr(packages, "_freebsd_python_version", lambda: "313")
@@ -57,9 +59,72 @@ def test_freebsd_python_names_follow_the_running_interpreter(monkeypatch):
         "py313-rich-argparse"]
 
 
-def test_freebsd_system_python_is_the_ports_interpreter(monkeypatch):
+def _ports_bin(tmp_path, *names, link=None):
+    bindir = tmp_path / "ports-bin"
+    bindir.mkdir()
+    for name in names:
+        (bindir / name).write_text("")
+    if link:
+        (bindir / "python3").symlink_to(link)
+    return bindir
+
+
+def test_freebsd_ports_python_is_the_versioned_one_without_the_link(
+        tmp_path, monkeypatch):
+    """What FreeBSD 15.1 has after the README's `pkg install py312-numpy …`:
+    `python3.12` and its `-config`, and no `python3`."""
+    bindir = _ports_bin(tmp_path, "python3.9", "python3.12",
+                        "python3.12-config")
+    assert packages._freebsd_ports_python(bindir) == bindir / "python3.12"
+    monkeypatch.setattr(packages, "_FREEBSD_PYTHON_DIR", bindir)
+    monkeypatch.setattr(packages.host, "is_freebsd", lambda: True)
+    assert packages.system_python() == str(bindir / "python3.12")
+    assert packages._freebsd_python_version() == "312"
+
+
+def test_freebsd_ports_python_prefers_the_one_this_run_is_on(tmp_path,
+                                                             monkeypatch):
+    """python3.11 is the default and 3.13 sits beside it, with no link: a run
+    on 3.11 names py311 packages, which the repository has."""
+    bindir = _ports_bin(tmp_path, "python3.11", "python3.13")
+    monkeypatch.setattr(packages.sys, "executable", str(bindir / "python3.11"))
+    assert packages._freebsd_ports_python(bindir) == bindir / "python3.11"
+    monkeypatch.setattr(packages.sys, "executable", "/home/u/venv/bin/python")
+    assert packages._freebsd_ports_python(bindir) == bindir / "python3.13"
+
+
+def test_freebsd_ports_python_prefers_the_python3_link(tmp_path, monkeypatch):
+    """With the `python3` package too, its link names the default, and the
+    package names follow what it points at, not the highest version."""
+    bindir = _ports_bin(tmp_path, "python3.11", "python3.13",
+                        link="python3.11")
+    assert packages._freebsd_ports_python(bindir) == bindir / "python3"
+    monkeypatch.setattr(packages, "_FREEBSD_PYTHON_DIR", bindir)
+    monkeypatch.setattr(packages.host, "is_freebsd", lambda: True)
+    assert packages._freebsd_python_version() == "311"
+
+
+def test_freebsd_package_names_ignore_the_ports_dir_off_freebsd(tmp_path,
+                                                                monkeypatch):
+    """Another OS printing FreeBSD's command has no ports Python to read."""
+    bindir = _ports_bin(tmp_path, "python3.7")
+    monkeypatch.setattr(packages, "_FREEBSD_PYTHON_DIR", bindir)
+    monkeypatch.setattr(packages.host, "is_freebsd", lambda: False)
+    assert packages._freebsd_python_version() == (
+        f"{sys.version_info[0]}{sys.version_info[1]}")
+    assert packages._freebsd_ports_python(tmp_path / "absent") is None
+
+
+def test_system_python_follows_the_os_not_the_os_release(monkeypatch):
+    """A fake host tree re-roots /etc/os-release, but the interpreter the
+    probe runs is this machine's: FreeBSD's stays under /usr/local."""
+    monkeypatch.setattr(packages, "family", lambda: packages.DEBIAN)
+    monkeypatch.setattr(packages.host, "is_freebsd", lambda: True)
+    monkeypatch.setattr(packages, "_freebsd_ports_python", lambda: None)
+    assert packages.system_python() == "/usr/local/bin/python3"
     monkeypatch.setattr(packages, "family", lambda: packages.FREEBSD)
-    assert packages.system_python() == packages.FREEBSD_PYTHON
+    monkeypatch.setattr(packages.host, "is_freebsd", lambda: False)
+    assert packages.system_python() == "/usr/bin/python3"
 
 
 def test_an_unplaceable_machine_gets_no_command(tmp_path):
@@ -635,8 +700,10 @@ def test_an_unanswered_apt_query_keeps_the_package(monkeypatch):
 
 
 @pytest.mark.parametrize("returncode,has", [(0, True), (1, False)])
-def test_system_python_has_asks_the_system_interpreter(monkeypatch,
-                                                       returncode, has):
+@pytest.mark.parametrize("freebsd,python", [
+    (False, "/usr/bin/python3"), (True, "/usr/local/bin/python3")])
+def test_system_python_has_asks_the_system_interpreter(monkeypatch, freebsd,
+                                                       python, returncode, has):
     from lib import tool_env
     seen = []
 
@@ -645,8 +712,10 @@ def test_system_python_has_asks_the_system_interpreter(monkeypatch,
         return subprocess.CompletedProcess(argv, returncode, b"", b"")
 
     monkeypatch.setattr(tool_env, "run", fake_run)
+    monkeypatch.setattr(packages.host, "is_freebsd", lambda: freebsd)
+    monkeypatch.setattr(packages, "_freebsd_ports_python", lambda: None)
     assert packages.system_python_has(("numpy", "scipy")) is has
-    assert seen == [["/usr/bin/python3", "-c",
+    assert seen == [[python, "-c",
                      "import sys, numpy, scipy; "
                      "sys.exit(sys.version_info < (3, 9))"]]
 
