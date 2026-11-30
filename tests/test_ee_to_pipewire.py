@@ -1393,6 +1393,8 @@ def test_main_hard_fails_when_validation_reports_errors(generated, tmp_path,
     out = capsys.readouterr().out
     assert "schema validation failed" in out
     assert "conf not written" in out
+    # An unknown port is how plugins older than the conf expects show up.
+    assert "an lsp-plugins older than" in " ".join(out.split())
     assert not out_path.exists(), (
         "a conf that failed schema validation was written anyway — the "
         "message says it wasn't, and PipeWire would load it"

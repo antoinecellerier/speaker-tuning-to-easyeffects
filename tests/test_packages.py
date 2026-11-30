@@ -753,6 +753,18 @@ def _steps_text(steps):
     return [text for _style, text in steps]
 
 
+def test_the_freebsd_loader_remedy_does_not_end_on_run_again(monkeypatch):
+    """Rebuilding PipeWire with LV2 is not the whole fix on FreeBSD, whose
+    LSP plugins lack controls the chain sets, so no "then run this again"."""
+    monkeypatch.setattr(packages, "family", lambda *a, **k: packages.FREEBSD)
+    text = _steps_text(packages.lv2_loader_steps(
+        then=(("cta", "Then run this command again."),)))
+    assert "rebuild multimedia/pipewire with the LV2 option" in text[0]
+    assert "lsp-plugins-lv2" in text[1]
+    assert "use dolby_to_easyeffects.py instead" in text[2]
+    assert "Then run this command again." not in text
+
+
 def test_the_loader_name_prints_only_where_the_package_manager_has_it(
         monkeypatch):
     """Debian's apt has no libspa-0.2-modules-extra (the loader is in a

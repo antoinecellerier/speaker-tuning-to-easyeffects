@@ -61,11 +61,12 @@ SUSE = "suse"
 ARCH = "arch"
 ALPINE = "alpine"
 GENTOO = "gentoo"
-FREEBSD = "freebsd"
 NIXOS = "nixos"
+FREEBSD = "freebsd"
 
-# Ordered as the install docs list them, so the two read alike.
-FAMILIES = (DEBIAN, FEDORA, SUSE, ARCH, ALPINE, GENTOO, FREEBSD, NIXOS)
+# Ordered as the install docs list them, so the two read alike: the Linux
+# distributions, then FreeBSD.
+FAMILIES = (DEBIAN, FEDORA, SUSE, ARCH, ALPINE, GENTOO, NIXOS, FREEBSD)
 
 LABELS = {
     DEBIAN: "Debian/Ubuntu/Mint/Pop!_OS",
@@ -289,6 +290,23 @@ UNPACKAGED.update({(PW_LV2_LOADER, fam): LV2_LOADER_GENERIC
 UNPACKAGED[(PW_LV2_LOADER, FREEBSD)] = (
     "FreeBSD's pipewire package is built without LV2 — rebuild "
     "multimedia/pipewire with the LV2 option")
+# The rebuild is not the whole fix there, so the remedy must not end on "then
+# run this again". lsp-plugins-lv2 is 1.2.5 in both package branches (15.1,
+# read in a VM on 2026-11-30: docs/development.md "On FreeBSD, in a VM"), and
+# the conf's validation rejects it where lv2info is there to run it. What
+# PipeWire does with such a conf unvalidated is not known, so the copy claims
+# only the check. No version in the copy: it is not read from the machine, and
+# the port will move.
+_FREEBSD_LSP_TOO_OLD = (
+    "FreeBSD's lsp-plugins-lv2 package also lacks controls this chain sets, "
+    "so after the rebuild the conf check (lv2info, from lilv) still refuses "
+    "it")
+# The route to point a FreeBSD reader at instead. It claims where EasyEffects
+# is packaged (read in the same VM), not that it sounds right there: that
+# rests on one user's report in PR #175.
+FREEBSD_USE_EASYEFFECTS = (
+    "On FreeBSD, use dolby_to_easyeffects.py instead: EasyEffects is in the "
+    "`latest` package branch")
 
 # What NixOS installs through its configuration rather than into a shell, by
 # attribute. These are the things the PipeWire daemon or the desktop has to
@@ -893,6 +911,10 @@ def lv2_loader_steps(built_without: bool = False, indent: str = "",
     # A family that needs a port rebuild has an answer no package name gives,
     # so say that instead of sending the reader to an index that has none.
     specific = UNPACKAGED.get((PW_LV2_LOADER, fam)) if fam else None
+    if fam == FREEBSD:
+        return said + (("dim", f"{indent}{specific}."),
+                       ("dim", f"{indent}({_FREEBSD_LSP_TOO_OLD})"),
+                       ("cta", f"{indent}{FREEBSD_USE_EASYEFFECTS}."))
     if specific and specific != LV2_LOADER_GENERIC:
         fix = (("cta", f"{indent}{specific}."),)
     elif fam and installable(PW_LV2_LOADER, fam):

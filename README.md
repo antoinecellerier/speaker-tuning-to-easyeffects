@@ -186,15 +186,17 @@ Install commands for your distro:
   ```bash
   sudo emerge dev-python/numpy dev-python/scipy dev-python/rich dev-python/rich-argparse
   ```
+- **NixOS:**
+  ```bash
+  nix-shell -p "python3.withPackages (ps: with ps; [ numpy scipy rich rich-argparse ])"
+  ```
 - **FreeBSD:** replace `XX` with the two-digit version of the Python you run
   (the scripts print the matching command for you):
   ```bash
   sudo pkg install py3XX-numpy py3XX-scipy py3XX-rich py3XX-rich-argparse
   ```
-- **NixOS:**
-  ```bash
-  nix-shell -p "python3.withPackages (ps: with ps; [ numpy scipy rich rich-argparse ])"
-  ```
+  EasyEffects is in FreeBSD's `latest` package branch and not in the default
+  `quarterly` one.
 
 If your distro isn't listed or you'd rather not touch system
 packages, a Python virtual environment works too:

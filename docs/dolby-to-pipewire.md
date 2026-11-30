@@ -168,14 +168,19 @@ distribution. Install the **LV2 builds**, because the base `lsp-plugins` and
   ```bash
   sudo emerge media-libs/lsp-plugins media-plugins/calf
   ```
-- **FreeBSD:**
-  ```bash
-  sudo pkg install lsp-plugins-lv2 calf-lv2
-  ```
 - **NixOS:** add `pkgs.lsp-plugins` and `pkgs.calf` to
   `services.pipewire.extraLv2Packages`, then run `nixos-rebuild switch` and
   `systemctl --user restart pipewire pipewire-pulse`. A `nix-shell` won't do,
   since PipeWire runs outside it
+- **FreeBSD:**
+  ```bash
+  sudo pkg install lsp-plugins-lv2 calf-lv2
+  ```
+  FreeBSD's packages can't run this route as they ship. `pipewire` is built
+  without its LV2 loader, and `lsp-plugins-lv2` 1.2.5 lacks controls the
+  filter sets. With PipeWire running, or with `lilv` installed, the script
+  says so and writes no conf. Use
+  [the EasyEffects route](dolby-to-easyeffects.md) there instead.
 
 Add your distribution's `lv2info` if you want the converter to check the plugin
 set before it writes anything:
@@ -204,16 +209,16 @@ set before it writes anything:
   ```bash
   sudo emerge media-libs/lilv
   ```
-- **FreeBSD:**
-  ```bash
-  sudo pkg install lilv
-  ```
 - **NixOS:**
   ```bash
   nix-shell -p lilv
   ```
   The converter runs `lv2info` itself, so this one needn't be visible to
   PipeWire.
+- **FreeBSD:**
+  ```bash
+  sudo pkg install lilv
+  ```
 
 You shouldn't need these lists on a run that fails. The converter prints
 whichever line matches your `/etc/os-release`, derivatives included. On a

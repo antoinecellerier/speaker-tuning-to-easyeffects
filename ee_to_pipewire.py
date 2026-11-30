@@ -896,6 +896,17 @@ def main(argv: list[str] | None = None, wrapped: bool = False,
                 else:
                     console.cprint("err", "error: schema validation failed; conf "
                                    "not written")
+                    if any("unknown port symbol" in e for e in report.errors):
+                        # Seen with FreeBSD's lsp-plugins 1.2.5, whose
+                        # equalizer and limiter lack ports the conf sets.
+                        console.cprint(
+                            "dim", "  The installed plugins don't have these "
+                            "controls. One cause is an lsp-plugins older than "
+                            "the one this tool's confs are written for.")
+                        if packages.family() == packages.FREEBSD:
+                            console.cprint(
+                                "cta",
+                                f"  {packages.FREEBSD_USE_EASYEFFECTS}.")
                 return 1
 
     if args.dry_run:
