@@ -50,8 +50,8 @@ import textwrap
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from lib import (console, doctor, ee_autostart, ee_paths, ee_socket, packages,
-                 invocation, tool_env, version)
+from lib import (console, doctor, ee_autostart, ee_paths, ee_socket, host,
+                 invocation, packages, tool_env, version)
 from lib.doctor import (
     DOCTOR_FAIL,
     DOCTOR_PASS,
@@ -888,8 +888,11 @@ def _gather_doctor_report(output_dir: Path, irs_dir: Path, rc_path: Path,
     if level_check is not None:
         report.checks.append(level_check)
 
-    # 8. Kernel age — speaker-amp fixes land kernel-side (issue #33)
-    report.checks.append(environment.kernel_age_status(report.speaker_info.kernel))
+    # 8. Kernel age — speaker-amp fixes land kernel-side (issue #33). The
+    # table is Linux's series, so FreeBSD's 15.1 would read as a new kernel.
+    if not host.live_freebsd():
+        report.checks.append(
+            environment.kernel_age_status(report.speaker_info.kernel))
 
     report.facts = {
         "ee_version": (".".join(map(str, ee_version)) if ee_version

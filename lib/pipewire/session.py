@@ -584,6 +584,40 @@ def lv2_path_from_environ(raw: bytes) -> str | None:
     return None
 
 
+def lv2_path_from_penv(text: str) -> str | None:
+    """LV2_PATH from FreeBSD's `procstat penv <pid>`, or None when unset.
+
+    One ``envp[N]: NAME=value`` line per variable, after a ``<pid>: <name>``
+    header."""
+    for line in text.splitlines():
+        _index, sep, entry = line.partition("]: ")
+        name, eq, value = entry.partition("=")
+        if sep and eq and name == _LV2_PATH:
+            return value
+    return None
+
+
+def _freebsd_daemon_lv2_values(uid: str) -> set[str | None]:
+    """Each main PipeWire daemon's LV2_PATH on FreeBSD, where `pgrep -a`
+    means something else: `ps` supplies the command lines `main_daemon_pids`
+    reads, and `procstat penv` the environment.
+
+    Each `ps` keyword gets its own `-o`: BSD ps reads everything after the
+    first `=` as that column's header. A process whose environment can't be
+    read prints its header and a lone `-`, which is no answer, not "unset"."""
+    pids = (_run(["pgrep", "-x", "-u", uid, "pipewire"], timeout=2) or "").split()
+    if not pids:
+        return set()
+    listing = _run(["ps", "-ww", "-o", "pid=", "-o", "args=",
+                    "-p", ",".join(pids)], timeout=2)
+    values = set()
+    for pid in main_daemon_pids(listing or ""):
+        penv = _run(["procstat", "penv", pid], timeout=2)
+        if penv and "envp[" in penv:
+            values.add(lv2_path_from_penv(penv))
+    return values
+
+
 def _probe_daemon_lv2_env() -> dict[str, str | None] | None:
     """`daemon_lv2_env`'s answer, asked of this machine."""
     try:
@@ -595,6 +629,9 @@ def _probe_daemon_lv2_env() -> dict[str, str | None] | None:
         pass
     if tool_env.which("pgrep") is None:
         return None
+    if host.live_freebsd():
+        values = _freebsd_daemon_lv2_values(str(os.getuid()))
+        return {_LV2_PATH: values.pop()} if len(values) == 1 else None
     out = _run(["pgrep", "-a", "-x", "-u", str(os.getuid()), "pipewire"],
                timeout=2)
     values = set()
@@ -646,6 +683,10 @@ def process_age(name: str) -> float | None:
     pid = (_run(["pgrep", "-x", "-o", name]) or "").strip()
     if not pid.isdigit():
         return None
+    if host.live_freebsd():
+        # Whole seconds, so a process under a second old reads 0.
+        elapsed = (_run(["ps", "-o", "etimes=", "-p", pid]) or "").strip()
+        return float(elapsed) if elapsed.isdigit() else None
     try:
         stat = host.path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
         uptime = float(host.path("/proc/uptime").read_text(

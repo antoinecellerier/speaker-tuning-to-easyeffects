@@ -906,6 +906,66 @@ def test_the_daemon_lv2_path_comes_from_the_main_pipewire_process(
     assert session.daemon_lv2_env() is None
 
 
+def _freebsd_tools(monkeypatch, outputs):
+    """FreeBSD with no host root, its tools answering from *outputs*."""
+    seen = []
+
+    def run(argv, **kwargs):
+        seen.append(list(argv))
+        return subprocess.CompletedProcess(
+            argv, 0, outputs.get((argv[0], argv[-1]), ""), "")
+
+    monkeypatch.setattr(session.host, "is_freebsd", lambda: True)
+    monkeypatch.setattr(session.host, "re_rooted", lambda: False)
+    monkeypatch.setattr(tool_env, "which",
+                        lambda name, *a, **k: f"/usr/bin/{name}")
+    monkeypatch.setattr(tool_env, "run", run)
+    return seen
+
+
+def test_the_daemon_lv2_path_is_read_with_procstat_on_freebsd(monkeypatch):
+    """FreeBSD has no /proc/<pid>, and its `pgrep -a` is another flag: `ps`
+    gives the command lines and `procstat penv` the environment, in the
+    shapes a 15.1 VM printed."""
+    outputs = {
+        ("pgrep", "pipewire"): "100\n200\n",
+        ("ps", "100,200"): ("100 pipewire\n"
+                            "200 pipewire -c filter-chain.conf\n"),
+        ("procstat", "100"): ("100:  pipewire\n"
+                              "envp[0]: SSH_CLIENT=192.168.122.1 57376 22\n"
+                              "envp[1]: LV2_PATH=/opt/lv2:/usr/local/lib/lv2\n"),
+        ("procstat", "200"): "200:  pipewire\nenvp[0]: LV2_PATH=/else\n",
+    }
+    seen = _freebsd_tools(monkeypatch, outputs)
+    assert session.daemon_lv2_env() == {
+        "LV2_PATH": "/opt/lv2:/usr/local/lib/lv2"}
+    assert ["procstat", "penv", "200"] not in seen
+    assert ["ps", "-ww", "-o", "pid=", "-o", "args=", "-p", "100,200"] in seen
+
+    # An environment that can't be read is a header and a dash: no answer.
+    session.forget_daemon_lv2_env()
+    outputs[("procstat", "100")] = "100:  pipewire\n-\n"
+    assert session.daemon_lv2_env() is None
+    outputs[("procstat", "100")] = "100:  pipewire\nenvp[0]: LV2_PATH=/a\n"
+
+    session.forget_daemon_lv2_env()
+    outputs[("procstat", "100")] = "100:  pipewire\nenvp[0]: HOME=/home/u\n"
+    assert session.daemon_lv2_env() == {"LV2_PATH": None}
+
+    session.forget_daemon_lv2_env()
+    outputs[("pgrep", "pipewire")] = ""
+    assert session.daemon_lv2_env() is None
+
+
+def test_process_age_is_read_with_ps_on_freebsd(monkeypatch):
+    outputs = {("pgrep", "pipewire"): "4628\n", ("ps", "4628"): "    5\n"}
+    seen = _freebsd_tools(monkeypatch, outputs)
+    assert session.process_age("pipewire") == 5.0
+    assert ["ps", "-o", "etimes=", "-p", "4628"] in seen
+    outputs[("ps", "4628")] = ""
+    assert session.process_age("pipewire") is None
+
+
 def test_the_daemon_lv2_path_skips_what_it_cannot_read(monkeypatch,
                                                        fake_host):
     """One unreadable pid is not the answer; a container is no answer at all.

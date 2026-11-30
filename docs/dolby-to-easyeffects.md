@@ -33,9 +33,9 @@ neither an XML path nor `--windows`. It probes the mounted Windows partitions in
 - `--doctor` (alias `--diagnose`) — run environment self-diagnostics and exit.
   It checks hardware, install location, EasyEffects version and compatibility,
   preset and impulse-file integrity, the selected preset, background service
-  mode and autostart, kernel age, and the PipeWire graph sample rate. The checks
-  and what to do about them print last. If a generated preset seems inaudible,
-  run this first and paste the output into an issue. See
+  mode and autostart, kernel age on Linux, and the PipeWire graph sample rate.
+  The checks and what to do about them print last. If a generated preset seems
+  inaudible, run this first and paste the output into an issue. See
   [Troubleshooting](troubleshooting.md#troubleshooting-a-preset-that-sounds-like-nothing).
 
 **Profile selection**
