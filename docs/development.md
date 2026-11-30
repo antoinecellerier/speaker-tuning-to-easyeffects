@@ -55,3 +55,40 @@ clone:
 ```bash
 git config core.hooksPath git-hooks
 ```
+
+## On FreeBSD, in a VM
+
+[`tools/freebsd_vm.sh`](../tools/freebsd_vm.sh) builds a throwaway FreeBSD VM
+under libvirt and runs the suite in it:
+
+```bash
+tools/freebsd_vm.sh up      # download the image, create the VM, install packages
+tools/freebsd_vm.sh test    # copy this checkout in, uncommitted changes too, and run pytest
+tools/freebsd_vm.sh audio   # add PipeWire, WirePlumber and the LV2 plugins
+tools/freebsd_vm.sh ssh     # a shell in the VM
+tools/freebsd_vm.sh down    # delete the VM and its disk; --purge also deletes the download
+```
+
+`up` downloads FreeBSD's cloud-init VM image, about 665 MB for 15.1, into
+`localresearch/freebsd-vm/` and checks it against the published SHA-256.
+`ATMOS_FREEBSD_VM_DIR` moves that folder, which libvirt's QEMU has to be able
+to read, and `ATMOS_FREEBSD_RELEASE` picks another release.
+
+The VM has two emulated HDA controllers, one of them carrying two codecs, and a
+ThinkPad's SMBIOS fields. So it exercises what a Linux run only sees as canned
+text: the `sysctl` and `kenv` output the FreeBSD readers parse, the `%parent`
+links between controller, codec and function group, FreeBSD's package names
+and where its ports install Python. It cannot show how real hardware names
+itself. QEMU's codecs are analog, so no PCM device says HDMI, and their ids
+are QEMU's own, so no codec carries a laptop's subsystem id. FreeBSD drives
+them and prints `Generic (0x1af40022)`, the form it gives a codec from a vendor
+it doesn't know. A known vendor's unlisted codec reads like `Realtek (0x0298)`.
+
+After `test` and `audio`, `./audio-session COMMAND` in the VM runs a command
+beside a PipeWire session of its own, such as
+`./audio-session atmos/dolby_to_pipewire.py --doctor`. FreeBSD's default package
+branch, `quarterly`, has no EasyEffects package and builds PipeWire without its
+LV2 loader, so neither route installs a working chain there. Its LSP plugins are
+1.2.5, which lack ports the PipeWire conf sets, so with the tools installed and
+no PipeWire running `test_main_validate_runs_on_dry_run` fails on the conf's own
+validation.

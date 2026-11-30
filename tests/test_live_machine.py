@@ -47,6 +47,15 @@ from lib.report import speaker as report_speaker
 pytestmark = pytest.mark.live_machine
 
 
+# What only one OS has. The Linux ones read /proc and /sys locations FreeBSD
+# has no counterpart for at the same path; the FreeBSD ones read sysctl and
+# kenv.
+linux_only = pytest.mark.skipif(platform.system() != "Linux",
+                                reason="a Linux location")
+freebsd_only = pytest.mark.skipif(platform.system() != "FreeBSD",
+                                  reason="not FreeBSD")
+
+
 def _need(*tools: str) -> None:
     missing = [t for t in tools if tool_env.which(t) is None]
     if missing:
@@ -166,7 +175,7 @@ def test_pipewire_still_answers_the_lv2_loader_probe_both_ways(
 
 
 def test_pgrep_still_answers_for_a_running_process():
-    _need("pgrep")
+    _need("pgrep", "ps")
     _need_pipewire()
     age = session.process_age("pipewire")
     assert age is not None and age > 0
@@ -176,8 +185,11 @@ def test_pgrep_still_answers_for_a_running_process():
 
 def test_the_pipewire_daemons_environment_still_reads():
     """`daemon_lv2_env` finds the main daemon with pgrep and reads its
-    `/proc/<pid>/environ`; a None here means either stopped working."""
+    `/proc/<pid>/environ`, or asks `ps` and `procstat` on FreeBSD; a None
+    here means either stopped working."""
     _need("pgrep")
+    if platform.system() == "FreeBSD":
+        _need("ps", "procstat")
     _need_pipewire()
     session.forget_daemon_lv2_env()
     env = session.daemon_lv2_env()
@@ -315,10 +327,9 @@ def test_sound_cards_still_resolve_to_a_pci_subsystem():
     assert pci and all(re.fullmatch(r"[0-9A-F]{4}", part) for part in pci), pci
 
 
+@freebsd_only
 def test_freebsd_hda_sysctls_still_parse():
     """FreeBSD has no /proc/asound: codec and PCI ids come from sysctl."""
-    if platform.system() != "FreeBSD":
-        pytest.skip("not FreeBSD")
     if not tool_env.which("sysctl"):
         pytest.skip("no sysctl")
     if not codecs._freebsd_sysctl_nodes("dev.hdacc"):
@@ -329,10 +340,9 @@ def test_freebsd_hda_sysctls_still_parse():
     assert pci and all(re.fullmatch(r"[0-9A-F]{4}", part) for part in pci), pci
 
 
+@freebsd_only
 def test_freebsd_smbios_kenv_still_answers():
     """The fetcher's machine-type route on FreeBSD, where sysfs is absent."""
-    if platform.system() != "FreeBSD":
-        pytest.skip("not FreeBSD")
     if not tool_env.which("kenv"):
         pytest.skip("no kenv")
     from tools.fetch_driver import get_lenovo_dax_xml as fetcher
@@ -446,6 +456,7 @@ def test_the_kernel_release_still_reads_from_proc():
     assert host.kernel_release() == platform.release()
 
 
+@linux_only
 def test_proc_mounts_still_lists_a_windows_partition_that_is_mounted():
     text = Path("/proc/mounts").read_text()
     mounted = re.search(r"^\S+ \S+ (ntfs3?|fuseblk) ", text, re.MULTILINE)
@@ -455,6 +466,7 @@ def test_proc_mounts_still_lists_a_windows_partition_that_is_mounted():
         assert found, mounted.group(0)
 
 
+@linux_only
 def test_module_and_firmware_trees_are_still_where_they_are_read():
     assert Path("/sys/module").is_dir()
     assert isinstance(amps._loaded_amp_drivers(), list)
@@ -463,6 +475,7 @@ def test_module_and_firmware_trees_are_still_where_they_are_read():
     assert isinstance(amps._list_firmware_files(["*"]), list)
 
 
+@linux_only
 def test_hda_controllers_still_list_under_the_pci_driver():
     """`hda_model_option` repeats the name once per controller, read as the
     PCI-address entries of the driver's sysfs directory and the HD-audio-class
