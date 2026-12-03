@@ -126,6 +126,7 @@ _SPEAKER_PIN_QUIRKS = {
     (0x103C, 0x86E8): PinQuirk("alc285-hp-spectre-x360-eb1", pins="0x14 0x17", since="6.10", codec_only=False, commit="24df5428ef9d"),
     (0x103C, 0x8811): PinQuirk("alc285-hp-spectre-x360-eb1", pins="0x14 0x17", since="6.10", codec_only=False, commit="d94befbb5ae3"),
     (0x103C, 0x8812): PinQuirk("alc285-hp-spectre-x360-eb1", pins="0x14 0x17", since="6.10", codec_only=False, commit="d94befbb5ae3"),
+    (0x103C, 0x891E): PinQuirk("", pins="0x14 0x17", since="", codec_only=False, commit="0ad50746fc64"),
     (0x103C, 0x89DA): PinQuirk("", pins="0x14 0x17", since="6.18", codec_only=False, commit="50a098e3e9b1"),
     (0x103C, 0x8C15): PinQuirk("", pins="0x14 0x17", since="6.10", codec_only=False, commit="61456da04602"),
     (0x103C, 0x8C16): PinQuirk("", pins="0x14 0x17", since="6.12", codec_only=False, commit="557f6e4ab5ba"),
@@ -171,5 +172,6 @@ _SPEAKER_PIN_QUIRKS = {
     (0x2782, 0x4900): PinQuirk("", pins="0x1b", since="6.13", codec_only=False, commit="31917b7bd892"),
     (0x2782, 0xA212): PinQuirk("", pins="0x1b", since="7.2", codec_only=False, commit="5c3f8dac531b"),
     (0x2782, 0xA248): PinQuirk("", pins="0x1b", since="", codec_only=False, commit="ecefaa2dc097"),
+    (0x2782, 0xA24A): PinQuirk("", pins="0x1b", since="", codec_only=False, commit="4e3cca6e4c44"),
     (0xC011, 0x1D05): PinQuirk("", pins="0x1b", since="7.2", codec_only=False, commit="9064637fb2a8"),
 }
