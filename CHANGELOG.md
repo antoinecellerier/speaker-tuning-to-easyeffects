@@ -95,6 +95,8 @@ Versions are date-based (`vYYYY.MM`). Watch this repository on GitHub
 
 - Audio codec IDs are detected on FreeBSD for automatic tuning lookup, and the
   Lenovo fetcher reads the machine type from SMBIOS there.
+- Mark additional tested devices: ThinkPad X1 Carbon 7th (20R1)
+  ([#181](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/181)).
 
 ## v2026.11.1 — `--help` Works Again on Python 3.15
 
