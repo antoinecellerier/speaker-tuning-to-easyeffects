@@ -326,7 +326,7 @@ devices whose Windows driver ships a Dolby DAX3 tuning, or, experimentally, a
 | Lenovo Legion Y7000 2020 (82AV) <!-- Realtek ALC257, 17AA:3872 --> | [#93](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/93) |
 | Lenovo ThinkBook 16p G5 IRX (21N5) <!-- Realtek ALC287, 17AA:38F9 --> | [#76](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/76) |
 | Lenovo XiaoXinPro-13ARE 2020 (82DM) <!-- Realtek ALC257, 17AA:387F --> | [#91](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/91) |
-| Lenovo Yoga 7 2-in-1 14AHP9 (83DK) <!-- Realtek ALC287, 17AA:38FF --> | [#184](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/184) |
+| Lenovo Yoga 7 2-in-1 14AHP9 (83DK) <!-- Realtek ALC287, 17AA:38FF --> | [#184](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/184) — reporter recommends `--enable autogain --enable level-restore` |
 | Lenovo Yoga 7 2-in-1 16AKP10 <!-- — --> | [#1](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/1) |
 | Lenovo Yoga 7 16IAH7 (82UF) <!-- Realtek ALC287, 17AA:386A --> | [#53](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/53) — woofers need kernel 7.2, or the `hda_model=` line the tool prints |
 | Lenovo Yoga Pro 7 14APH8 (82Y8) <!-- Realtek ALC287, 17AA:38C6 --> | [#30](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/30) |
