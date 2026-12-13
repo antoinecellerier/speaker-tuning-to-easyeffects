@@ -368,6 +368,7 @@ devices whose Windows driver ships a Dolby DAX3 tuning, or, experimentally, a
 | ThinkPad X1 Carbon Gen 13 <!-- Soundwire 17AA:2339 --> | [#7](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/pull/7/) |
 | ThinkPad X1 Yoga Gen 6 (20Y0) <!-- Realtek ALC287, 17AA:22D4 --> | [#78](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/78) |
 | ThinkPad X1 Yoga Gen 7 (21CD) <!-- Realtek ALC287, 17AA:22E6 --> | author |
+| ThinkPad X13 Gen 1 (20UG) <!-- Realtek ALC257, 17AA:5082 --> | [#187](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/187) |
 | ThinkPad X13 Gen 2 Intel (20WK) <!-- Realtek ALC257, 17AA:22CF --> | [#105](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/105) |
 | ThinkPad X13 Gen 3 (21BQ) <!-- Realtek ALC257, 17AA:22EF --> | [#127](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/127) |
 | ThinkPad X13 Gen 6 Intel (21RK) <!-- Realtek ALC257, 17AA:2344 --> | [#23](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/23) |
