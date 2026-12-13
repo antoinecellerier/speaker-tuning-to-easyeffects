@@ -102,7 +102,9 @@ Versions are date-based (`vYYYY.MM`). Watch this repository on GitHub
   Lenovo Yoga 7 2-in-1 14AHP9 (83DK)
   ([#184](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/184)),
   ThinkPad X13 Gen 1 (20UG)
-  ([#187](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/187)).
+  ([#187](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/187)),
+  ThinkPad L13 2-in-1 Gen 6 (21RD)
+  ([#186](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/186)).
 
 ## v2026.11.1 — `--help` Works Again on Python 3.15
 
