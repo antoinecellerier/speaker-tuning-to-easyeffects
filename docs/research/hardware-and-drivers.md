@@ -193,11 +193,14 @@ tweeters": four drivers behind a "Stereo speakers" prefix.
 On that basis #53 is the only affected device in the tracker. Every other
 single-pin report is a genuine 2-driver laptop: #33 and #18 (IdeaPad Pro 5
 14APH8 / 14AHP9), #36 (14IMH9), #44 (Yoga Slim 7 14ARE05), #46 (T495) and #50
-(Yoga 7 2-in-1 16IML9) all publish "Stereo speakers, 2W x2". #50's missing
-`38dc` quirk-table entry concerns its smart amp, not a bass pin. PSREF does list
-"Smart Amplifier (AMP)" for it. Its level-restore loud-content verdict, heard on
-the dev device 2026-08-18
-([level-restore](loudness-and-limiting.md#r-level-restore)), is unaffected.
+(Yoga 7 2-in-1 16IML9) all publish "Stereo speakers, 2W x2". #50's gap is
+an unbound smart amp, not a bass pin: PSREF does list "Smart Amplifier (AMP)"
+for it. The one quirk-table entry its codec SSID `17aa:38dc` matches, in 7.3 and
+later, is a speaker reroute added for the ThinkBook G8+
+([4322ac247f4c](https://github.com/torvalds/linux/commit/4322ac247f4c)), which
+binds no amp. #50's level-restore loud-content verdict, heard on the dev device
+2026-08-18 ([level-restore](loudness-and-limiting.md#r-level-restore)), is
+unaffected.
 
 Design choices:
 
