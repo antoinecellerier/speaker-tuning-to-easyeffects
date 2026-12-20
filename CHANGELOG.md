@@ -110,7 +110,10 @@ Versions are date-based (`vYYYY.MM`). Watch this repository on GitHub
   ThinkPad L13 2-in-1 Gen 6 (21RD)
   ([#186](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/186)),
   Lenovo Yoga 7 2-in-1 14AGP11 (83TD)
-  ([#190](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/190)).
+  ([#190](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/190)),
+  Framework Laptop 13 Pro (AMD Ryzen AI 300 Series), with the Intel model's
+  tuning passed by hand
+  ([#179](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/179)).
 
 ## v2026.11.1 — `--help` Works Again on Python 3.15
 
