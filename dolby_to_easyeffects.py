@@ -907,6 +907,12 @@ def main(argv: list[str] | None = None,
         args.irs_dir.mkdir(parents=True, exist_ok=True)
 
     tally = RunTally()
+    # Ahead of every table: a reader who passed the wrong file needs none of
+    # them.
+    borrowed = source.borrowed_finding(args)
+    if borrowed is not None:
+        tally.findings[borrowed.slug] = borrowed
+        _print_finding_detail(borrowed)
     # Tried once, below, after the first profile's banner. Here it would be
     # the very first line of the run, and a reader's first contact with the
     # tool would be the word "crash", with nothing yet established as

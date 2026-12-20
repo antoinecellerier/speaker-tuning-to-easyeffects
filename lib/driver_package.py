@@ -56,7 +56,7 @@ from pathlib import Path, PurePosixPath
 
 from lib import console, doctor, packages, paths, tool_env, xdg
 from lib.apo import dax2, sonitude, stacked
-from lib.dax import discover
+from lib.dax import borrow, discover
 from lib.hardware import codecs
 
 # Set by the test suite, so no test writes into the checkout's driver-cache/,
@@ -868,19 +868,6 @@ def _holds_no_tuning(path: Path, label: str) -> PackageError:
 
 # --- picking this machine's XML --------------------------------------------
 
-def _shell_path(path: Path) -> str:
-    """*path* as a shell word that survives a paste. Under the home
-    directory it is written ``~/'rest'``: the ``~`` stays outside the quotes
-    so the shell expands it, and `console.run_guarded`'s home-to-``~``
-    rewrite finds no home path inside them to break. Innoextract's trees all
-    need the quotes, for the ``$`` in ``code$GetExtractPath$``."""
-    try:
-        rel = Path(path).relative_to(Path.home())
-    except ValueError:
-        return shlex.quote(str(path))
-    return "~/" + shlex.quote(str(rel))
-
-
 def _speaker_ids_read() -> bool:
     """Whether the run read IDs a speaker tuning could match: an HDA codec
     other than a display's, or SoundWire devices with the PCI subsystem their
@@ -895,6 +882,14 @@ def _unmatched(download: Path, tree: Path,
                detail: str = "") -> NoTuningForThisDevice:
     """None of *tree*'s tunings is this machine's. Only a run that read the
     speaker's IDs can say the download is likely another model's."""
+    steps = borrow.steps(discover.walk_for_dolby_xml_dirs(tree), tree, download)
+    if steps:
+        error = NoTuningForThisDevice(
+            f"None of the tunings in {download.name} is for this laptop "
+            f"(audio ID {borrow.this_laptop()}). The download is likely for another "
+            "model: if so, get your own model's audio driver instead.")
+        error.next_step = steps
+        return error
     by_hand = ('pick the XML by hand, as the "Picking the XML by hand" '
                "section of docs/getting-the-xml.md describes, and pass it "
                "directly.")
@@ -966,7 +961,7 @@ def tuning_dir(tree: Path, download: Path, best_guess: bool = False) -> Path:
 
 
 def _several(hits: list[Path], download: Path) -> PackageError:
-    listing = "\n".join(f"  --windows {_shell_path(d)}" for d in hits)
+    listing = "\n".join(f"  --windows {doctor.shell_word(d)}" for d in hits)
     return PackageError(
         f"{download.name} holds tunings that match this laptop in "
         f"{len(hits)} folders. Run the same command again with one of these "

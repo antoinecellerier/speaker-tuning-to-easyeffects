@@ -16,12 +16,13 @@ from __future__ import annotations
 import errno
 import os
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 from lib import console, doctor, driver_package, tuning_source
 from lib.apo import dax2, sonitude
 from lib.apo.layer import BoundButUnreadable
-from lib.dax import discover
+from lib.dax import borrow, discover
 
 
 class _Miss(Exception):
@@ -97,6 +98,14 @@ class _DolbyXml(_Finder):
         except discover.TuningChoice:
             raise
         except FileNotFoundError as exc:
+            others = borrow.steps(discover.tuning_dirs(store), store)
+            if others:
+                exc.next_step = (
+                    ("cta", "If these files came from a driver download, it "
+                            "is likely for another"),
+                    ("cta", "model: if so, get your own model's audio "
+                            "driver instead."),
+                    ("", ""), *others)
             raise _Miss(exc) from None
         return tuning_source.DolbyXml.for_run(xml_path, args), \
             doctor.tilde(xml_path)
@@ -284,7 +293,8 @@ def _path_source(path: Path, args) -> tuning_source.TuningSource:
             return finder.at_path(path, args)
     if driver_package.kind(path):
         return _download_source(path, args)
-    return tuning_source.DolbyXml.for_run(args.xml_file, args)
+    return replace(tuning_source.DolbyXml.for_run(args.xml_file, args),
+                   passed_by_path=True)
 
 
 class _FlagRefused(ValueError):

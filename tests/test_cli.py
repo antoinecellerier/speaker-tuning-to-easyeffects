@@ -2433,6 +2433,9 @@ def _every_finding():
         report_findings._level_restore_finding(),
         report_findings._vendor_only_finding(),
         report_findings._dax2_finding(),
+        # One slug, two detail wordings (one site); the ask is shared.
+        report_findings._borrowed_tuning_finding("F111:000F", "F111:000B",
+                                                 False),
         # One slug, three detail wordings (one site); the ask is shared.
         report_findings._reload_refused_finding("Dolby-Balanced", "Podcast", True),
         report_findings._reload_unanswered_finding("Dolby-Balanced"),

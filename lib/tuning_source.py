@@ -168,12 +168,19 @@ class TuningSource:
         whose presets nobody has compared yet; None otherwise."""
         return None
 
+    def borrowed_finding(self, args):
+        """The `Finding` saying the tuning is another model's, None when it
+        is this machine's or nothing says either way."""
+        return None
+
 
 @dataclass(frozen=True)
 class DolbyXml(TuningSource):
     """A DAX3 XML: the Dolby file holds every endpoint, mode, profile and
     voicing, and the run reads them from it."""
     xml_path: Path
+    # The reader passed the XML itself, so nothing matched it to this machine.
+    passed_by_path: bool = False
 
     @classmethod
     def for_run(cls, xml_path: Path, args) -> DolbyXml:
@@ -209,6 +216,15 @@ class DolbyXml(TuningSource):
 
     def vendor_layer(self) -> ApoLayer | None:
         return stacked.find_for_xml(Path(self.xml_path))
+
+    def borrowed_finding(self, args):
+        # The finding is about speakers, so a headphone run has none.
+        if not self.passed_by_path or args.endpoint != "internal_speaker":
+            return None
+        from lib.dax import borrow
+        from lib.report import findings
+        found = borrow.mismatch(self.xml_path)
+        return findings._borrowed_tuning_finding(*found) if found else None
 
     def headings(self, profile: str | None, args) -> list[str]:
         if not self.is_soundwire:

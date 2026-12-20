@@ -93,6 +93,10 @@ Versions are date-based (`vYYYY.MM`). Watch this repository on GitHub
 
 ### Added
 
+- When a driver download holds no tuning for your laptop, the run lists the ones
+  made for other models with the same audio chip, and says when using one makes
+  sense. Passing an XML made for another model prints a warning.
+  ([#179](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/179))
 - Audio codec IDs are detected on FreeBSD for automatic tuning lookup, and the
   Lenovo fetcher reads the machine type from SMBIOS there.
 - Mark additional tested devices: ThinkPad X1 Carbon 7th (20R1)

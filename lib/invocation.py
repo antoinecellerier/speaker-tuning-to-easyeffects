@@ -15,7 +15,7 @@ from pathlib import Path
 
 from lib import paths
 
-__all__ = ["ENTRY_SCRIPTS", "typed", "installed", "script"]
+__all__ = ["ENTRY_SCRIPTS", "typed", "installed", "script", "command"]
 
 # The three entry points, for spelling a sibling the way this one was run.
 ENTRY_SCRIPTS = frozenset({"dolby_to_easyeffects.py", "ee_to_pipewire.py",
@@ -44,3 +44,13 @@ def script(name: str) -> str:
     """An entry script's name as this run's user knows it: *name*, or its
     command name without ``.py`` when this run is an installed command."""
     return Path(name).stem if installed() else name
+
+
+def command() -> list[str]:
+    """This run's own command line, runnable as it stands.
+
+    The interpreter is ``sys.executable``: a guessed ``python3`` can be
+    another one, and the scripts are executable, so the reader may have typed
+    none. An installed command goes without it: its ``argv[0]`` may be a
+    packager's shell wrapper, which Python can't run."""
+    return list(sys.argv) if installed() else [sys.executable, *sys.argv]

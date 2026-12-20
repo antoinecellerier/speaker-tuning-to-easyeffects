@@ -37,6 +37,9 @@ reports what it finds and what to do about it.
 - **"No matching DAX3 tuning XML found".** On a SoundWire machine, try
   [`--best-guess`](dolby-to-easyeffects.md#command-line-options). Otherwise,
   [get your tuning file](getting-the-tuning-file.md) another way.
+- **"None of the tunings in … is for this laptop".** The driver download is
+  likely for another model.
+  [Get your own model's](getting-the-xml.md#from-a-vendor-driver-download).
 - **Speakers thin and quiet even with EasyEffects off.**
   [Check for missing amplifier firmware](#troubleshooting-correct-but-too-quiet)
   with `--speaker-info`.

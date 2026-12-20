@@ -246,7 +246,7 @@ def _candidate_has_matching_xml(candidate: Path, expected_subsys: set[str]) -> b
     driver_store = _resolve_driver_store(candidate)
     if driver_store is None:
         return False
-    xml_dirs = sorted(driver_store.glob(_INF_WRAPPER_GLOB)) or [driver_store]
+    xml_dirs = tuning_dirs(driver_store)
     for xml_dir in xml_dirs:
         try:
             for entry in xml_dir.iterdir():
@@ -519,6 +519,12 @@ def autoprobe_dolby_source(
     )
 
 
+def tuning_dirs(driver_store: Path) -> list[Path]:
+    """The folders `find_tuning_xml` reads tunings from in *driver_store*:
+    its ``dax3_ext_*.inf_*`` packages, or itself when it holds none."""
+    return sorted(driver_store.glob(_INF_WRAPPER_GLOB)) or [driver_store]
+
+
 def _scan_speaker_tunings_by_manufacturer(xml_files, sdw_man_ids):
     """Content-validate DAX3 XMLs when no filename matched the hardware.
 
@@ -661,9 +667,7 @@ def find_tuning_xml(windows_root: Path, best_guess: bool = False):
 
     # Scan for XMLs inside dax3_ext_*.inf_* wrappers, falling back to the
     # driver_store root itself if no wrappers are present (layout 4).
-    xml_dirs = sorted(driver_store.glob(_INF_WRAPPER_GLOB))
-    if not xml_dirs:
-        xml_dirs = [driver_store]
+    xml_dirs = tuning_dirs(driver_store)
     candidates = []
     # HDA files whose SUBSYS matches a codec subsystem but whose DEV token is
     # NOT that codec's device id (see the hda_dev_subsys note above).

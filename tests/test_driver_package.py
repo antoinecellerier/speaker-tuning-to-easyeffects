@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 import dolby_to_easyeffects
-from lib import console, driver_package as dp, packages, paths, tool_env
+from lib import console, doctor, driver_package as dp, packages, paths, tool_env
 from lib.apo import stacked
 from tests.conftest import (write_pe, write_surface_package,
                             write_synthetic_tuning_xml)
@@ -796,7 +796,7 @@ def test_the_folder_listing_survives_a_paste(tmp_path, monkeypatch):
     """`run_guarded` turns the home directory into `~`. Inside the quotes an
     innoextract path needs for its `$`, the shell would not expand it."""
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    word = dp._shell_path(tmp_path / "atmos" / "code$GetExtractPath$" / "a")
+    word = doctor.shell_word(tmp_path / "atmos" / "code$GetExtractPath$" / "a")
     assert word == "~/'atmos/code$GetExtractPath$/a'"
     assert str(tmp_path) not in word
 

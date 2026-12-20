@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import getpass
 import re
+import shlex
 import textwrap
 from dataclasses import dataclass
 from pathlib import Path
@@ -207,6 +208,23 @@ def tilde(path) -> str:
     if home not in ("", "/"):   # else a root-owned or homeless run: no $HOME
         s = re.sub(rf"(?<![\w./~-]){re.escape(home)}(?![\w.~-])", "~", s)
     return dollar_user(s)
+
+
+def shell_word(path: Path) -> str:
+    """*path* as `tilde` shows it, and as a shell word that survives a paste.
+
+    The quotes go around the rest: a shell expands neither ``~`` nor
+    ``$USER`` inside them. Innoextract's trees all need quotes, for the ``$``
+    in ``code$GetExtractPath$``."""
+    try:
+        rel = Path(path).relative_to(Path.home())
+    except ValueError:
+        shown = dollar_user(path)
+        if shown == str(path):
+            return shlex.quote(shown)
+        return "/$USER".join(part and shlex.quote(part)
+                             for part in shown.split("/$USER"))
+    return "~/" + shlex.quote(str(rel))
 
 
 @dataclass

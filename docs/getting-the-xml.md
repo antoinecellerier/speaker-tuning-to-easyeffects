@@ -119,6 +119,18 @@ clearly wrong.
 See the [details](cross-device-findings.md). You don't need the `_settings.xml`
 companion file, which contains UI/profile defaults.
 
+### Using another model's tuning
+
+Don't, unless you know both that your manufacturer ships no tuning for your
+exact model, and that the other model has the same body and the same speakers. A
+tuning corrects one set of speakers, and can sound wrong on others.
+
+Pass that model's driver download, as [above](#from-a-vendor-driver-download).
+When it holds nothing for your laptop, the run stops and lists the tunings made
+for other models with the same audio chip, or counts them when there are many.
+Then pass the XML you want by its path. `SUBSYS_` in its name is the other
+model's subsystem ID, which `--speaker-info` prints when run on that model.
+
 ## How the script finds your XML and codec
 
 **Windows partition or extracted DriverStore.** Omitting `--windows` and the

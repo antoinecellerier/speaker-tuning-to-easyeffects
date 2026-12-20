@@ -388,19 +388,8 @@ def main(argv: list[str] | None = None) -> int:
         # of the flags above to the same command you ran" has no referent
         # unless the reader saved their own command line. shlex keeps Dolby's
         # $-laden paths copy-pasteable.
-        # sys.executable, not a guessed "python3" and not the bare basename.
-        # Echoing Path(sys.argv[0]).name would drop whatever launched us, so
-        # the line wouldn't be runnable as shown. Hardcoding an interpreter
-        # would invent a different command from the one that was typed: the
-        # scripts are executable, so ./dolby_to_pipewire.py is equally
-        # likely. argv[0] keeps the path the reader used. An installed
-        # command (pyproject.toml [project.scripts]) is echoed without the
-        # interpreter: its argv[0] is the command's path, no .py, and a
-        # packager's wrapper may be a shell script the interpreter can't run.
-        typed = (sys.argv if invocation.installed()
-                 else [sys.executable, *sys.argv])
         console.cprint("dim", "      (your command: "
-                      + shlex.join(typed) + ")")
+                      + shlex.join(invocation.command()) + ")")
         rc = _run_generator(step1_common
                             + ["--output-dir", tmp, "--irs-dir", tmp],
                             closing=closing,
