@@ -38,12 +38,15 @@ samsung
 
 # watch: standing — Realtek smart amps the kernel leaves unprogrammed. Windows
 # appears to load their DSP program from Realtek's codec database (research
-# r-realtek-codec-database); the kernel programs one machine's, the Razer Blade
-# 16 (2025) (961d9f98da0d). The Framework Laptop 13 Pro (#73, F111:000F)
-# carries what reads as an amp program, its header naming part 0x1320 (read as
-# ALC1320), that the kernel never loads, so a Framework amp quirk upstream
-# changes what its preset sits on.
+# r-realtek-codec-database); the kernel replays captured writes for the Razer
+# Blade 16 (2025) (961d9f98da0d) and, from 7.5, the ONEXPLAYER X1 i
+# (3a9e4cc5c0ff, whose message says "Realtek smart amplifier" and names no
+# part). The Framework Laptop 13 Pro (#73, F111:000F) carries what reads as an
+# amp program, its header naming part 0x1320 (read as ALC1320), that the kernel
+# never loads, so a Framework amp quirk upstream changes what its preset sits
+# on.
 alc1320
+realtek smart amp
 framework laptop
 
 # watch: standing — Awinic AW88399 woofer amps on Lenovo Legion. Its HDA side
