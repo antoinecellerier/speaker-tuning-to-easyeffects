@@ -817,6 +817,16 @@ that we have not seen is the firmware-name guess in its globs. The driver
 builds the name per machine, and only the prefixed form is greppable. The
 watchlist entry waits on a machine, not on the driver.
 
+**Maxim MAX98390 on HDA** (checked 2026-12-21 in `sound-7.5-rc1`). The existing
+Maxim row matches the new side codec (b5c234bbfa23). The driver covers two
+Samsung laptops whose speakers were silent without it: the Galaxy Book4 Pro 360
+NP960QGK (`144D:C892`) and the Galaxy Book5 Pro NP940XHA (`144D:CA08`). Neither
+has been reported to us. The driver's commit message says no tuning files exist
+yet. Without one, it sets a high-pass at 100 Hz on the woofers and 3 kHz on the
+tweeters and a level of -7.5 dB, and it leaves thermal and excursion protection
+off. A preset on these laptops would drive amps whose only output limit is that
+level.
+
 <a id="r-amp-parts-rejected"></a>
 
 ### Swept and rejected
@@ -836,7 +846,8 @@ recorded so the next audit starts here rather than re-deriving it:
 | CS42L43, RT712/721/722, ES9356 | Combo jack-plus-amp codecs. Counting them would inflate the speaker count. CS42L43 is the Zenbook S14's jack codec (issue #29) and is excluded on purpose. |
 
 The HDA side-codec set is complete: `sound/hda/codecs/side-codecs/` holds only
-cs35l41, cs35l56, tas2781 and aw88399, all covered.
+cs35l41, cs35l56, tas2781, aw88399 and, in `sound-7.5-rc1`, max98390, all
+covered.
 
 The sweep also found and fixed one artefact. `max98512` had been in the token
 list since the Maxim row was written. It appears nowhere in the kernel tree, so
@@ -913,6 +924,22 @@ inference from the Razer pair. The kernel quirk for `F111:000F` sets up the
 microphones and headset jack only
 (`ALC295_FIXUP_FRAMEWORK_LAPTOP_LIMIT_INT_MIC_BOOST`). No kernel quirk or driver
 programs its amp.
+
+A second machine's kernel writes match its own entry. The ONEXPLAYER X1 i
+(`1F75:1602`) is almost inaudible until the kernel replays 46 amp register
+writes captured from Windows (3a9e4cc5c0ff, `sound-7.5-rc1`). Its entry's header
+words are `0x10EC` and `0x21318`. Read 2026-12-21, as little-endian 32-bit
+register and value pairs:
+
+| Driver | Kernel writes in its entry | In the same order | Other `RTKAMPI` entries holding 30 or more |
+|---|---|---|---|
+| 6.0.9780.1 | 41 / 46 | 41 | 26 / 183 |
+| 6.0.9989.1 | 36 / 46 | 33 | 31 / 201 |
+| 6.0.10007.1 | 36 / 46 | 33 | 31 / 201 |
+
+The median over the other entries is 0 in all three builds. This supports
+reading `RTKAMPI` as amp register writes. It doesn't show per-device tuning,
+because one other entry holds 42 of the 46, more than the machine's own.
 
 **The EQ blocks fit one set layout, as a hypothesis.** `RTHDAEQ` holds one
 32-word set after a 5-word header, and `RTEQEX` with magic `EQEX` holds four.
