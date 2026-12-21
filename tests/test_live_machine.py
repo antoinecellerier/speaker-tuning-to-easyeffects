@@ -30,6 +30,7 @@ import os
 import platform
 import re
 import subprocess
+from itertools import chain
 from pathlib import Path
 
 import pytest
@@ -628,6 +629,32 @@ def test_every_tool_lib_runs_has_a_live_check():
         + ", ".join(missing))
     stale = sorted(set(_NO_LIVE_CHECK) - set(tools) - {"systemctl"})
     assert not stale, f"_NO_LIVE_CHECK names tools lib/ no longer runs: {stale}"
+
+
+# There are some commands missed by _tools_lib_runs() due to being indirectly
+# specified (eg. selected from a dictonary or list). This list contains the
+# commands expected, but absent from the value returned by _tools_lib_runs().
+_EXTRA_TOOLS = frozenset(chain(
+    (v[0] for _, v in packages._PRESENCE_QUERY.values()),
+    (v[0] for v in packages._AVAILABLE_VERSION.values()),
+    {"7z", "7zz"},
+))
+
+def test_every_tool_classified_as_tool_or_sys():
+    """test_layout.ENV_TOOLS and test_layout.SYS_TOOLS lists the commands that
+    are tested for whether they use the correct PATH value in tool_env. This
+    test ensures that those lists include all of the commands that are used in
+    lib/. Additionally, it checks that these lists, along with
+    tool_env._SYSTEM_TOOLS, don't include any unused commands, and that
+    test_layout.SYS_TOOLS matches tool_env._SYSTEM_TOOLS."""
+    used_cmds = set(_tools_lib_runs().keys())
+    used_cmds.update(_EXTRA_TOOLS)
+    from tests import test_layout
+    ENV_TOOLS = set(test_layout.ENV_TOOLS)
+    SYS_TOOLS = set(test_layout.SYS_TOOLS)
+    assert SYS_TOOLS == tool_env._SYSTEM_TOOLS
+    assert ENV_TOOLS.isdisjoint(SYS_TOOLS)
+    assert used_cmds == (ENV_TOOLS | SYS_TOOLS)
 
 
 # Every host location lib/ reads, and what checks it — a test above, or why

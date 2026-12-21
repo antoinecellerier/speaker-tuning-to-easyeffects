@@ -1092,7 +1092,7 @@ def test_tool_env_answers_as_a_machine_without_the_tool_while_live_machine_are_o
     monkeypatch.setattr(tool_env.subprocess, "run",
                         lambda argv, **kw: calls.append(argv))
     monkeypatch.setattr(tool_env.shutil, "which",
-                        lambda name: f"/usr/bin/{name}")
+                        lambda name, **kw: f"/usr/bin/{name}")
     assert tool_env.which("pw-top") is None
     with pytest.raises(FileNotFoundError):
         tool_env.run(["pw-top", "-b", "-n", "7"])
@@ -1102,6 +1102,46 @@ def test_tool_env_answers_as_a_machine_without_the_tool_while_live_machine_are_o
     assert tool_env.which("git") == "/usr/bin/git"
     tool_env.run(["git", "describe"])
     assert calls == [["git", "describe"]]
+
+
+ENV_TOOLS = (
+    "7z", "7zz", "amixer", "dmesg", "git", "innoextract", "lv2info", "msiextract",
+    "msiinfo", "pgrep", "procstat", "ps", "spa-json-dump", "sysctl",
+)
+
+SYS_TOOLS = (
+    "apk", "apt-cache", "dnf", "easyeffects", "flatpak", "gio", "journalctl",
+    "nix-instantiate", "pacman", "pw-cli", "pw-dump", "pw-metadata", "pw-top",
+    "systemctl", "wireplumber", "zypper",
+)
+
+
+def test_tool_env_which_sets_path(monkeypatch):
+    """Ensures that _TOOLS_PATH is respected in tool_env.which(), except for
+    commands that require using the system-installed version."""
+    monkeypatch.delenv(tool_env.NO_LIVE_TOOLS, raising=False)
+    monkeypatch.setattr(tool_env, "_TOOLS_PATH", "!!!TOOL_PATH!!!")
+    monkeypatch.setattr(tool_env.shutil, "which", lambda name, path=None: path)
+
+    for tool in ENV_TOOLS:
+        assert tool_env.which(tool) == "!!!TOOL_PATH!!!"
+    for tool in SYS_TOOLS:
+        assert tool_env.which(tool) is None
+
+
+def test_tool_env_run_sets_path(monkeypatch):
+    """Ensures that _TOOLS_PATH is respected in tool_env.run(), except for
+    commands that require using the system-installed version."""
+    monkeypatch.delenv(tool_env.NO_LIVE_TOOLS, raising=False)
+    monkeypatch.setenv("PATH", "!!!SYSTEM_PATH!!!")
+    monkeypatch.setattr(tool_env, "_TOOLS_PATH", "!!!TOOL_PATH!!!")
+    monkeypatch.setattr(tool_env.subprocess, "run", lambda argv, **kwargs:
+                        kwargs.get('env', {}).get('PATH', None))
+
+    for tool in ENV_TOOLS:
+        assert tool_env.run([tool]) == "!!!TOOL_PATH!!!"
+    for tool in SYS_TOOLS:
+        assert tool_env.run([tool]) == "!!!SYSTEM_PATH!!!"
 
 
 def test_a_stand_in_is_the_one_tool_the_gate_still_finds(monkeypatch, tmp_path):
