@@ -87,13 +87,17 @@ _AMP_FAMILIES = (
     # download" (l.968), "firmware request failed for uid" (l.1232), "fw
     # request, wait_event timeout" (l.1240); its "FW download failed" (l.843)
     # is already above. Not "Failed to read preferred fw binary" (l.801): that
-    # one says it is falling back. Its blobs are named per machine,
-    # "<PCI subsystem device>-<link>-0x<unique id>.bin", so no filename prefix
-    # finds them — linux-firmware's ti/audio/tas2783/ directory is the handle.
+    # one says it is falling back. 7.5 (9d28c97118d8) tries up to three names,
+    # logs "Failed to read fw binary" for each miss, and only then "no firmware
+    # binary found", so the last is the marker there. Its blobs are named per
+    # machine, "<PCI subsystem device>-<link>-0x<unique id>.bin", from 7.5 also
+    # with a speaker ID before the link, so no filename prefix finds them —
+    # linux-firmware's ti/audio/tas2783/ directory is the handle.
     (("tas2",), ("TAS2*", "ti/tas2*", "tas2*", "ti/audio/tas2783/*"), ("tas2",),
      r"fw download failed|failed to read firmware|request firmware .* failed"
      r"|firmware is null|bin file error"
-     r"|failed to read fallback fw binary|firmware size mismatch with header"
+     r"|failed to read fallback fw binary|no firmware binary found"
+     r"|firmware size mismatch with header"
      r"|fw with no files|error playback without fw download"
      r"|firmware request failed for uid|fw request, wait_event timeout"),
     # Realtek RT1320, the one Realtek SoundWire amp that loads firmware; its
@@ -133,7 +137,11 @@ _AMP_FAMILIES = (
      r"|load \[(?:awinic/)?aw88[0-9]*_acf[^\]/]*\.bin\] failed"),
     # Maxim DSM smart amps, with no honest firmware-missing tell. Only max98390
     # loads a DSM calibration param, and a missing file falls through silently
-    # (max98390.c err path), so we collect its log lines but flag nothing.
+    # (max98390.c err path), so we collect its log lines but flag nothing. Its
+    # HDA side codec (7.5, b5c234bbfa23) is as quiet: a missing
+    # maxim/max98390-hda-<ssid>-<n>.bin logs at debug level. No globs either,
+    # because that commit says no such file exists yet, so "none found" would be
+    # true of every machine.
     (("max98373", "max98390", "max98363", "max98396"),
      (), ("max98",), ""),
     # TI TAC5XX2, a SoundWire smart amp on recent Intel laptops. It sits in

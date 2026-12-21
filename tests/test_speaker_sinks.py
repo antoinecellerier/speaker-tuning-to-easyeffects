@@ -1232,6 +1232,7 @@ def test_detector_is_a_no_op_without_a_soundwire_bus(tmp_path, monkeypatch):
     ("snd_soc_tas2781", True, "tas2"),    # TI smart amp (issue #17 family)
     ("snd_soc_tas2783_sdw", True, "tas2"),  # its SoundWire sibling
     ("max98373", False, "max98"),         # Maxim DSM — no separate fw blob
+    ("snd_hda_scodec_max98390_i2c", False, "max98"),  # its HDA side codec, 7.5
     ("rt1318", False, "rt13"),            # Realtek SoundWire — no separate fw blob
     ("snd_soc_rt1316_sdw", False, "rt13"),
     # RT1320 loads its MCU patch from realtek/rt1320/ on every init. Both the
@@ -1328,6 +1329,10 @@ def test_amp_families_failure_markers():
     # The preferred name missing is routine: the driver says so and falls back.
     ("slave-tas2783 sdw:0:0:0102:0000:01:8: Failed to read preferred fw binary: "
      "15E2-0-0x8.bin, attempting fallback binary load", False),
+    # From 7.5 each missed name is routine and one line closes the search.
+    ("slave-tas2783 sdw:0:0:0102:0000:01:8: Failed to read fw binary "
+     "15E2-0-0x8.bin", False),
+    ("slave-tas2783 sdw:0:0:0102:0000:01:8: no firmware binary found", True),
     # The driver names the same file on the way *in*; matching the filename
     # alone would call a healthy load a failure.
     ("snd_hda_scodec_aw88399: loaded aw88399_acf.bin - size: 91234", False),
