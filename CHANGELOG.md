@@ -223,7 +223,8 @@ tested.
 - The PipeWire scripts' plugin check and `--doctor` search where the running
   PipeWire loads LV2 plugins from, instead of where the shell does. On NixOS,
   the missing-plugin hint names `services.pipewire.extraLv2Packages`, where
-  PipeWire looks, and the PipeWire restart the new plugins need
+  PipeWire looks, and the PipeWire restart the new plugins need. Thanks to
+  @LRFLEW
   ([#167](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/pull/167)).
 
 ## v2026.10.1 — Less Voice Boost, Gentler Loud Bass, New Tunings
@@ -403,8 +404,8 @@ to fetch a Lenovo tuning XML without Windows.
   ([#84](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/84))
 - New `tools/fetch_driver/get_lenovo_dax_xml.py` gets a Lenovo laptop's
   tuning XML without Windows, from Lenovo's own driver package, checksum
-  verified.
-  ([#81](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/pull/81))
+  verified. Thanks to @bganne
+  ([#81](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/pull/81)).
 - `--doctor` warns when your EasyEffects presets came from another version
   of this tool; re-run the script to update them.
 - Mark additional tested devices: Framework Laptop 13 Pro (Intel Core Ultra
@@ -1009,7 +1010,9 @@ with a provenance stamp, and this changelog.
 
 ### Fixed
 
-- Fix HDA codec unpacking in the autodetection error path.
+- Fix HDA codec unpacking in the autodetection error path. Thanks to
+  @kishore-1404
+  ([#16](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/pull/16)).
 
 ### Docs
 
@@ -1122,8 +1125,11 @@ EasyEffects install.
   drivers produce more *perceived* bass, and lift presence/clarity for
   dialog. Designed from the speaker characteristics rather than
   listening-validated on a specific device — feedback from SoundWire
-  laptop owners welcome.
+  laptop owners welcome. Thanks to @tombreit
+  ([#7](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/pull/7)).
 - `--speaker-info` to report detected audio hardware and speaker layout.
+  Thanks to @tombreit
+  ([#7](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/pull/7)).
 - Auto-detect Flatpak EasyEffects and write presets to the correct paths.
 
 ### Docs
@@ -1132,6 +1138,8 @@ EasyEffects install.
   research under `docs/`, `CLAUDE.md`, and a README restructure that
   front-loads user-facing docs. PR #7 review feedback (ThinkPad X1 Carbon
   Gen 13). ([PR #7](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/pull/7))
+  The `innoextract` recipe: thanks to @tombreit
+  ([#8](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/pull/8)).
 
 ## v2026.02 — First Release
 
