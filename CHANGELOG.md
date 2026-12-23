@@ -46,6 +46,14 @@ Hard ceiling: <= 3 sentences, ~50 words. If it won't fit, the overflow is
 the "deep why". Move that to docs/design-notes.md and link it; do not
 inline it.
 
+A change merged from someone else's pull request ends with a credit
+sentence that mentions its author and links the PR, as in "Thanks to @user
+([#191](<PR URL>))." The release notes carry this section verbatim, so the
+mention lists them as a contributor on the release. Write the handle bare:
+a handle inside a link mentions no one. Put any other text containing `@`
+in backticks, or the release mentions whoever owns that name. The credit is
+outside the ceiling.
+
 Keep these out of the entry. They live behind the link, in design-notes or
 reference:
   - measurement numbers, such as THD, LUFS, dB;
@@ -98,7 +106,14 @@ Versions are date-based (`vYYYY.MM`). Watch this repository on GitHub
   sense. Passing an XML made for another model prints a warning.
   ([#179](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/179))
 - Audio codec IDs are detected on FreeBSD for automatic tuning lookup, and the
-  Lenovo fetcher reads the machine type from SMBIOS there.
+  Lenovo fetcher reads the machine type from SMBIOS there. Thanks to
+  @demperor-music
+  ([#175](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/pull/175)).
+- Packagers can point the scripts at their own copies of the tools they run
+  by substituting `@TOOLS_PATH@` in `lib/tool_env.py`. Tools that talk to the
+  running system, such as PipeWire's and systemd's, keep the system `PATH`.
+  Thanks to @LRFLEW
+  ([#191](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/pull/191)).
 - Mark additional tested devices: ThinkPad X1 Carbon 7th (20R1)
   ([#181](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/181)),
   ThinkPad E14 Gen 6 AMD (21M4)

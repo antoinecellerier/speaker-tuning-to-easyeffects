@@ -228,3 +228,24 @@ def test_unreleased_entries_keep_numbers_behind_the_link():
     assert not hits, ("Unreleased entries carry what the entry rules keep "
                       "behind the link (CHANGELOG.md header): "
                       + "; ".join(hits))
+
+
+# A credit names a PR's author: "Thanks to @a", or "@a, @b and @c" for several.
+_CREDIT = re.compile(r"Thanks to\s+@[\w-]+(?:(?:,|\s+and)\s+@[\w-]+)*")
+
+
+def test_unreleased_mentions_are_only_credits():
+    """The release notes carry this section verbatim, so a bare `@handle` in
+    it mentions that account on the release. A credit wants exactly that: it
+    lists the PR's author as a contributor, which a handle written as a link
+    doesn't. Any other `@` would mention a stranger, unless backticked."""
+    text = REAL_CHANGELOG.read_text()
+    section = text[text.index("## Unreleased"):text.index("\n## v")]
+    linked = re.findall(r"\[@[\w-]+\]\(", section)
+    assert not linked, f"credit written as a link, which mentions no one: {linked}"
+    prose = re.sub(r"`[^`]*`", "", section)
+    prose = re.sub(r"\]\([^)]*\)", "]", prose)
+    prose = _CREDIT.sub("", prose)
+    stray = re.findall(r"(?<![\w.])@[\w-]+", prose)
+    assert not stray, ("an @ outside a credit mentions that account on the "
+                       f"release; backtick it: {stray}")
