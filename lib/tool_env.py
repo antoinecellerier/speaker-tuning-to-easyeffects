@@ -18,10 +18,10 @@ the versions of the tools installed to the system. This file contains the
 variable ``_TOOLS_PATH``, which a packaging script can override with its own
 search path to be used when running tools. However, some commands always run
 the version of the tools installed to the system. This is the case when the
-tool is directly interfacing with a running service (eg. ``systemctl`` and
+tool is directly interfacing with a running service (e.g. ``systemctl`` and
 ``pw-cli``) or where the presence or absence of the tool is used to understand
-the system (eg. ``gio`` and ``easyeffects`` used to detect GNOME and EasyEffects
-installs respectively).
+the system (e.g. ``easyeffects`` used to detect an EasyEffects install, and
+``gio`` to decide whether removed files can go to the Trash).
 
 **Whether the machine is asked at all.** With ``ATMOS_NO_LIVE_TOOLS`` set,
 ``which`` finds nothing and ``run`` raises ``FileNotFoundError``: the machine
@@ -54,15 +54,18 @@ FAKE_TOOLS_DIR = "ATMOS_FAKE_TOOLS_DIR"
 _CHECKOUT_TOOLS = frozenset({"git"})
 
 
-# Some packaging systems (eg. Nix) benefit from using a fixed PATH search path.
+# Some packaging systems (e.g. Nix) benefit from using a fixed PATH search path.
 # If _TOOLS_PATH is set to a string value, then which() and run() will use
 # that value as the search path, except for any programs included in
-# _SYSTEM_TOOLS, which always uses the system's value for PATH to avoid
-# any incompatibility issues.
+# _SYSTEM_TOOLS, which always use the system's value for PATH to avoid
+# any incompatibility issues. A command given with a directory keeps the
+# system PATH too, so anything it starts doesn't inherit _TOOLS_PATH.
 _TOOLS_PATH = "@TOOLS_PATH@"
 
 # If the _TOOLS_PATH value is unpatched,
 # set the variable to None to use the system value.
+# (Only the "@" is checked: substituting the placeholder would rewrite a
+# comparison against the whole of it too.)
 if _TOOLS_PATH.startswith("@"):
     _TOOLS_PATH = None
 
@@ -77,7 +80,7 @@ _SYSTEM_TOOLS = frozenset({
     "easyeffects",
     # FlatPak (for FlatPak-installed EasyEffects)
     "flatpak",
-    # GNOME tools
+    # GLib tools
     "gio",
     # Package managers (for presence query and available version)
     "apt-cache", "dnf", "zypper", "pacman", "apk", "nix-instantiate",
@@ -106,7 +109,8 @@ def c_locale() -> dict[str, str]:
     inside the child, which is still untranslated. ``LANGUAGE`` is dropped
     rather than overridden: it outranks ``LC_ALL`` for GLib's language list
     and glibc only ignores it under a C locale, so leaving it set is what
-    lets a translated ``flatpak info`` back in."""
+    lets a translated ``flatpak info`` back in.
+    """
     env = {k: v for k, v in os.environ.items() if k != "LANGUAGE"}
     env["LC_ALL"] = "C.UTF-8"
     return env
@@ -117,7 +121,9 @@ def which(name: str) -> str | None:
     ``_SYSTEM_TOOLS``. While live tools are off, only a stand-in."""
     if _gated(name):
         return _stand_in(name)
-    path = _TOOLS_PATH if os.path.dirname(name) == "" and name not in _SYSTEM_TOOLS else None
+    path = (_TOOLS_PATH
+            if os.path.dirname(name) == "" and name not in _SYSTEM_TOOLS
+            else None)
     return shutil.which(name, path=path)
 
 
@@ -125,9 +131,9 @@ def run(argv: list[str], env_extra: dict[str, str | None] | None = None,
         **kwargs) -> subprocess.CompletedProcess:
     """``subprocess.run`` under ``c_locale()``. Uses ``_TOOLS_PATH`` if the
     command is not in ``_SYSTEM_TOOLS``. While live tools are off, a stand-in
-    runs in the tool's place, or ``FileNotFoundError`` is raised for a tool
-    that isn't installed. Takes ``subprocess.run``'s keywords except ``env``,
-    which is this module's to set.
+    runs in the tool's place, or ``FileNotFoundError`` is raised as for a
+    tool that isn't installed. Takes ``subprocess.run``'s keywords except
+    ``env``, which is this module's to set.
 
     ``env_extra`` adjusts that environment for one call: a value sets the
     variable, None removes it. The locale pin is applied first, so a caller
@@ -138,8 +144,10 @@ def run(argv: list[str], env_extra: dict[str, str | None] | None = None,
             raise FileNotFoundError(errno.ENOENT,
                                     f"not run: {NO_LIVE_TOOLS} is set", argv[0])
         argv = [stand_in, *argv[1:]]
-    path = _TOOLS_PATH if os.path.dirname(argv[0]) == "" and argv[0] not in _SYSTEM_TOOLS else None
-    env = c_locale() | ({ "PATH": path } if path is not None else {})
+    path = (_TOOLS_PATH
+            if os.path.dirname(argv[0]) == "" and argv[0] not in _SYSTEM_TOOLS
+            else None)
+    env = c_locale() | ({"PATH": path} if path is not None else {})
     for key, value in (env_extra or {}).items():
         if key in ("LC_ALL", "LANGUAGE", "PATH"):
             raise ValueError(f"{key} is tool_env's to set")

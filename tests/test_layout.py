@@ -1105,14 +1105,9 @@ def test_tool_env_answers_as_a_machine_without_the_tool_while_live_machine_are_o
 
 
 ENV_TOOLS = (
-    "7z", "7zz", "amixer", "dmesg", "git", "innoextract", "lv2info", "msiextract",
-    "msiinfo", "pgrep", "procstat", "ps", "spa-json-dump", "sysctl",
-)
-
-SYS_TOOLS = (
-    "apk", "apt-cache", "dnf", "easyeffects", "flatpak", "gio", "journalctl",
-    "nix-instantiate", "pacman", "pw-cli", "pw-dump", "pw-metadata", "pw-top",
-    "systemctl", "wireplumber", "zypper",
+    "7z", "7zz", "amixer", "dmesg", "git", "innoextract", "lv2info",
+    "msiextract", "msiinfo", "pgrep", "procstat", "ps", "spa-json-dump",
+    "sysctl",
 )
 
 
@@ -1125,8 +1120,9 @@ def test_tool_env_which_sets_path(monkeypatch):
 
     for tool in ENV_TOOLS:
         assert tool_env.which(tool) == "!!!TOOL_PATH!!!"
-    for tool in SYS_TOOLS:
+    for tool in tool_env._SYSTEM_TOOLS:
         assert tool_env.which(tool) is None
+    assert tool_env.which("/usr/bin/python3") is None
 
 
 def test_tool_env_run_sets_path(monkeypatch):
@@ -1140,8 +1136,11 @@ def test_tool_env_run_sets_path(monkeypatch):
 
     for tool in ENV_TOOLS:
         assert tool_env.run([tool]) == "!!!TOOL_PATH!!!"
-    for tool in SYS_TOOLS:
+    for tool in tool_env._SYSTEM_TOOLS:
         assert tool_env.run([tool]) == "!!!SYSTEM_PATH!!!"
+    assert tool_env.run(["/usr/bin/python3"]) == "!!!SYSTEM_PATH!!!"
+    with pytest.raises(ValueError):
+        tool_env.run(["git"], env_extra={"PATH": "!!!OTHER_PATH!!!"})
 
 
 def test_a_stand_in_is_the_one_tool_the_gate_still_finds(monkeypatch, tmp_path):
