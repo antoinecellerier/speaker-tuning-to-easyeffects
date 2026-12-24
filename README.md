@@ -323,6 +323,7 @@ devices whose Windows driver ships a Dolby DAX3 tuning, or, experimentally, a
 | Lenovo IdeaPad Pro 5 14IMH9 (83D2) <!-- Realtek ALC287, 17AA:38CE --> | [#36](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/36) — reporter recommends `--enable autogain` |
 | Lenovo IdeaPad Slim 3 16ARP10 (83K8) <!-- Realtek ALC257, 17AA:3F88 --> | [#124](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/124) |
 | Lenovo IdeaPad Slim 5 14ARP10 (83HT) <!-- Conexant SN6140, 17AA:3811 --> | [#111](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/111) |
+| Lenovo IdeaPad Slim 5 16IRH10 (83HS) <!-- Conexant SN6140, 17AA:3817 --> | [#194](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/194) |
 | Lenovo Legion Y540-15IRH (81SX) <!-- Realtek ALC257, 17AA:3810 --> | [#70](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/70) |
 | Lenovo Legion Y7000 2020 (82AV) <!-- Realtek ALC257, 17AA:3872 --> | [#93](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/93) |
 | Lenovo ThinkBook 16p G5 IRX (21N5) <!-- Realtek ALC287, 17AA:38F9 --> | [#76](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/76) |
