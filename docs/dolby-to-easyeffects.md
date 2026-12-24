@@ -105,9 +105,9 @@ neither an XML path nor `--windows`. It probes the mounted Windows partitions in
 - `--no-reload` — don't ask a running EasyEffects to load the preset when the
   run finishes. Presets are still written. No effect under `--dry-run`, or when
   `--output-dir`/`--irs-dir` point outside EasyEffects' own folders.
-- `--skip-ee-check` — skip the end-of-run EasyEffects environment check, for
-  workflows that don't target an EasyEffects install. `dolby_to_pipewire.py`
-  passes it automatically.
+- `--skip-ee-check` — skip the EasyEffects environment checks, for workflows that
+  don't target an EasyEffects install. `dolby_to_pipewire.py` passes it
+  automatically.
 - `--skip-closing` — skip the end-of-run closing blocks, for wrappers that
   install elsewhere and present their own. The blocks are what was written and
   how to use it, plus the report-back block.

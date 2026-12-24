@@ -36,7 +36,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date
 
-from lib import console, doctor, host, invocation, packages
+from lib import console, doctor, ee_plugins, host, invocation, packages
 from lib.data import kernel_releases
 from lib.doctor import (
     DOCTOR_FAIL,
@@ -508,6 +508,141 @@ def check_preset_kernel(preset_json: dict, irs_stems: set,
             "the preset.")
     return CheckResult(DOCTOR_PASS, label,
         f"speaker-correction filter loads {name}.irs.")
+
+
+_PLUGIN_NAMES = {packages.LSP_LV2: "LSP", packages.CALF_LV2: "Calf"}
+
+
+def _names(missing) -> str:
+    return " and ".join(_PLUGIN_NAMES[k] for k in missing)
+
+
+def _without_plugins(missing) -> str:
+    lost = []
+    if packages.LSP_LV2 in missing:
+        lost.append("Without LSP, the limiters, any equalizer and the loudness "
+                    "boost do nothing, so a preset usually plays too quiet, "
+                    "with no limit on loud peaks.")
+    if packages.CALF_LV2 in missing:
+        lost.append("Without Calf, the bass enhancer does nothing.")
+    return " ".join(lost)
+
+
+def missing_plugins_message(missing) -> str:
+    """What the installed presets lose without these plugin packages."""
+    return (f"EasyEffects needs the {_names(missing)} plugins for part of "
+            "these presets, and they weren't found. It skips the effects that "
+            "need them and plays the rest. " + _without_plugins(missing))
+
+
+def missing_plugins_error(missing) -> str:
+    """The same fault, for a run that stops before writing any preset."""
+    return (f"EasyEffects can't find the {_names(missing)} plugins these "
+            "presets need; no presets were written. "
+            + _without_plugins(missing))
+
+
+def _plugin_install_steps(missing, flatpak: bool) -> list[tuple[str, str]]:
+    if flatpak:
+        return [("cta", "flatpak install flathub " + ee_plugins.flatpak_ref(k))
+                for k in missing]
+    if packages.family() == packages.NIXOS:
+        # Not `install_steps`: its NixOS option reaches the PipeWire daemon,
+        # and EasyEffects sees only the plugins its own wrapper names.
+        return [("dim", "Use nixpkgs' own easyeffects package: it comes with "
+                        "both plugins.")]
+    # Without what has no package here: dnf and apt abort the whole command
+    # over one name they can't find.
+    lacking = unpackaged_plugins(missing, flatpak)
+    fixable = [k for k in missing if k not in lacking]
+    return [*(packages.install_steps(fixable) if fixable else ()),
+            *(("dim", f"({_unpackaged_note(k)})") for k in lacking)]
+
+
+def _unpackaged_note(key) -> str:
+    return packages.UNPACKAGED.get(
+        (key, packages.family()),
+        f"Your distribution has no package for {_PLUGIN_NAMES[key]}")
+
+
+# The condition matters: with none running, --quit starts EasyEffects and
+# doesn't return (8.3.3, run in a container).
+_QUIT_IF_RUNNING = "If EasyEffects is running, quit it:"
+
+
+def _ee_quit_command(flatpak: bool) -> str:
+    return ("flatpak run com.github.wwmm.easyeffects --quit" if flatpak
+            else "easyeffects --quit")
+
+
+def missing_plugins_steps(missing, flatpak: bool) -> tuple[tuple[str, str], ...]:
+    """Install the plugins, restart EasyEffects, and confirm in its window."""
+    page = ("Limiter" if packages.LSP_LV2 in missing else "Bass Enhancer")
+    return (*_plugin_install_steps(missing, flatpak),
+            ("dim", _QUIT_IF_RUNNING),
+            ("cta", _ee_quit_command(flatpak)),
+            ("dim", "Then open it from your app menu. No need to rebuild the "
+                    "presets."),
+            ("dim", "To confirm, pick one of them under Output > Presets and "
+                    "click"),
+            ("dim", f"{page} in its list of effects: its controls should "
+                    "show, not"),
+            ("dim", "\"Effect Not Available\"."))
+
+
+def missing_plugins_error_steps(missing, flatpak: bool
+                                ) -> tuple[tuple[str, str], ...]:
+    """Install the plugins and re-run, with EasyEffects quit in between: it
+    keeps an effect it created without its plugin until it quits."""
+    return (("cta", "Install them:"),
+            *((style, f"  {text}") for style, text
+              in _plugin_install_steps(missing, flatpak)),
+            ("cta", _QUIT_IF_RUNNING),
+            ("cta", f"  {_ee_quit_command(flatpak)}"),
+            ("cta", "Then run the converter again, with the same command as "
+                    "before."))
+
+
+def unpackaged_plugins(missing, flatpak: bool) -> tuple[str, ...]:
+    """Those of ``missing`` this distribution has no package for. A run warns
+    about them instead of stopping, since no command would let it go on. On a
+    distribution we can't place, none: most package both. Nor on NixOS, whose
+    `packages.UNPACKAGED` rows are about the PipeWire daemon."""
+    fam = packages.family()
+    if flatpak or not fam or fam == packages.NIXOS:
+        return ()
+    return tuple(k for k in missing if (k, fam) in packages.UNPACKAGED
+                 or packages.unavailable(k, fam))
+
+
+def unpackaged_plugins_finding(missing) -> Finding:
+    """What a run that went on without ``missing`` tells its reader."""
+    names = _names(missing)
+    where = " ".join(f"{_unpackaged_note(k)}." for k in missing)
+    return Finding(
+        slug="effects-skipped", kind="hint",
+        detail=f"{missing_plugins_message(missing)} {where}",
+        ask=f"EasyEffects skips part of this preset until you install the "
+            f"{names} plugins and restart it.")
+
+
+def missing_plugins_status(missing, flatpak: bool) -> CheckResult | None:
+    """Verdict on the plugin packages the generated presets need. ``missing``
+    is `ee_plugins.missing`'s answer; None, for not checked, prints nothing.
+
+    FAIL, as for a missing impulse file: part of the preset does nothing, and
+    EasyEffects says so only on the effect's own page."""
+    if missing is None:
+        return None
+    if not missing:
+        return CheckResult(DOCTOR_PASS, "Effect plugins",
+            "the plugins these presets need are installed.")
+    # What this distribution doesn't package is a WARN, as a run only warns.
+    status = (DOCTOR_WARN if unpackaged_plugins(missing, flatpak) == missing
+              else DOCTOR_FAIL)
+    return CheckResult(status, "Effect plugins",
+                       missing_plugins_message(missing),
+                       missing_plugins_steps(missing, flatpak))
 
 
 # Where EasyEffects 8 keeps the fallback, from its PresetsDialog.qml: the

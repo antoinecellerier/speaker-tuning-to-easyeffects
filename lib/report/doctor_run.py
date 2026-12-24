@@ -50,8 +50,8 @@ import textwrap
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from lib import (console, doctor, ee_autostart, ee_paths, ee_socket, host,
-                 invocation, packages, tool_env, version)
+from lib import (console, doctor, ee_autostart, ee_paths, ee_plugins,
+                 ee_socket, host, invocation, packages, tool_env, version)
 from lib.doctor import (
     DOCTOR_FAIL,
     DOCTOR_PASS,
@@ -728,6 +728,15 @@ def _gather_doctor_report(output_dir: Path, irs_dir: Path, rc_path: Path,
     else:
         for p, data in dolby_presets:
             report.checks.append(environment.check_preset_kernel(data, irs_stems, p.stem))
+    # 3a. The plugin packages those presets' effects run on (issue #194)
+    effects = set().union(*(ee_plugins.effects_in(data)
+                            for _p, data in dolby_presets
+                            if isinstance(data, dict)))
+    plugins_flatpak = _plays_presets_flatpak(lambda: ee_is_flatpak)
+    plugin_check = environment.missing_plugins_status(
+        ee_plugins.missing(effects, plugins_flatpak), plugins_flatpak)
+    if plugin_check is not None:
+        report.checks.append(plugin_check)
     # 3b. Presets written by an older build: the same artefact class the
     #     PipeWire doctor's conf check covers, in the same sentence
     #     (lib.doctor). A preset without a stamp (an EasyEffects GUI re-save
@@ -1291,6 +1300,51 @@ def _graph_rate_headline(dry_run: bool) -> str:
                else "The presets above are")
     return (f"{presets} built for a {environment.SAMPLE_RATE} Hz graph, "
             "and yours isn't set to one.")
+
+
+def _plays_presets_flatpak(answered) -> bool:
+    """Is the EasyEffects that reads our presets the Flatpak?
+
+    The install whose folders we write to, when it is there. ``answered``
+    says which one replied to a version query, None for neither, and decides
+    only when it isn't: with both installed, the other can be the one that
+    replies, as a native one can't without a display.
+    """
+    ours = ee_paths.USE_FLATPAK
+    if ee_paths.flatpak_app_installed() if ours else tool_env.which("easyeffects"):
+        return ours
+    other = answered()
+    return ours if other is None else other
+
+
+def require_effect_plugins(args, effects) -> "report_findings.Finding | None":
+    """Refuse a run whose presets EasyEffects would play only part of.
+
+    ``effects`` are the `ee_plugins.EFFECTS` names the presets will use. An
+    error rather than a warning, as in ee_to_pipewire.py: the preset would
+    still load and sound plausible, so a run that ended normally would leave
+    the fault unnoticed (issue #194).
+
+    Only for a plugin package the reader can install. What the distribution
+    doesn't package comes back as a finding, and the run goes on.
+
+    Passes when the plugins are there and when that couldn't be checked. So
+    does a run writing outside EasyEffects' own folders, whose presets may be
+    for another machine.
+    """
+    if not ee_paths.writes_into_ee_tree(args.output_dir, args.irs_dir):
+        return None
+    flatpak = _plays_presets_flatpak(lambda: _probe_ee_version().is_flatpak)
+    missing = ee_plugins.missing(effects, flatpak)
+    if not missing:
+        return None
+    unpackaged = environment.unpackaged_plugins(missing, flatpak)
+    fixable = tuple(k for k in missing if k not in unpackaged)
+    if not fixable:
+        return environment.unpackaged_plugins_finding(unpackaged)
+    failure = RuntimeError(environment.missing_plugins_error(fixable))
+    failure.next_step = environment.missing_plugins_error_steps(fixable, flatpak)
+    raise failure
 
 
 def warn_ee_environment(args) -> "report_findings.Finding | None":

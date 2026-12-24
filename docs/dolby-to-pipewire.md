@@ -15,9 +15,10 @@ equivalence measurements.
 
 The README's [Quick start](../README.md#quick-start) gets the code, its
 dependencies and your tuning, then runs this script under
-[Without EasyEffects](../README.md#without-easyeffects). On top of those, this
-route needs the LSP and Calf LV2 plugins: see *Plugin dependencies and
-validation* below.
+[Without EasyEffects](../README.md#without-easyeffects). This route also needs
+the LSP and Calf plugins:
+[Plugin dependencies and validation](#plugin-dependencies-and-validation) has
+the commands.
 
 ```bash
 python3 dolby_to_pipewire.py         # add --no-activate to restart PipeWire yourself
@@ -150,12 +151,16 @@ distribution. Install the **LV2 builds**, because the base `lsp-plugins` and
   ```bash
   sudo dnf install lsp-plugins-lv2 lv2-calf-plugins
   ```
+  On Fedora, PipeWire's LV2 loader is a separate package:
+  ```bash
+  sudo dnf install pipewire-module-filter-chain-lv2
+  ```
 - **openSUSE:**
   ```bash
   sudo zypper install lv2-lsp-plugins
   ```
-  Add Calf from [Packman](https://packman.links2linux.de/), since openSUSE's
-  own repositories don't carry it.
+  Add Calf (`lv2-calf`) from [Packman](https://packman.links2linux.de/), since
+  openSUSE's own repositories don't carry it.
 - **Arch/Manjaro/EndeavourOS:**
   ```bash
   sudo pacman -S lsp-plugins-lv2 calf

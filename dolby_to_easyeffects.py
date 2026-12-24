@@ -340,10 +340,10 @@ def add_general_args(container, *, only=None):
     add(
         "--skip-ee-check",
         action="store_true",
-        help="skip the end-of-run EasyEffects environment check, for "
-             "workflows that don't target an EasyEffects install. The check "
-             "warns about the EasyEffects version, its install location and "
-             "the PipeWire graph's sample rate. "
+        help="skip the EasyEffects environment checks, for workflows that "
+             "don't target an EasyEffects install. They cover the EasyEffects "
+             "version, its plugins, its install location and the PipeWire "
+             "graph's sample rate. "
              f"{invocation.script('dolby_to_pipewire.py')} passes this flag "
              "automatically.",
     )
@@ -898,6 +898,15 @@ def main(argv: list[str] | None = None,
         )
         raise failure from exc
 
+    # Before the first folder is created, so a refused run leaves nothing.
+    plugins_finding = None
+    if not args.skip_ee_check:
+        # Every preset ends on the limiter; the bass enhancer is SoundWire's.
+        plugins_finding = doctor_run.require_effect_plugins(
+            args, {"limiter"} | ({"bass_enhancer"} if is_soundwire
+                                 and "bass-enhancer" not in disabled
+                                 else set()))
+
     # Created here, below every early return and below the import that a
     # machine without numpy dies on, so a run that produces nothing leaves
     # nothing behind in the user's EasyEffects tree. The dry-run banner stays
@@ -913,6 +922,9 @@ def main(argv: list[str] | None = None,
     if borrowed is not None:
         tally.findings[borrowed.slug] = borrowed
         _print_finding_detail(borrowed)
+    if plugins_finding is not None:
+        tally.findings[plugins_finding.slug] = plugins_finding
+        _print_finding_detail(plugins_finding)
     # Tried once, below, after the first profile's banner. Here it would be
     # the very first line of the run, and a reader's first contact with the
     # tool would be the word "crash", with nothing yet established as

@@ -259,7 +259,7 @@ _NIX_RESTART = " and restart PipeWire"
 
 UNPACKAGED = {
     (CALF_LV2, SUSE): "Calf is not in openSUSE's own repositories — add the "
-                      "Packman repository to install it",
+                      "Packman repository and install lv2-calf",
     (RICH_ARGPARSE, ALPINE): "Alpine has no rich-argparse package; --help "
                              "stays plain without it",
     (PW_TOOLS, ARCH): _PW_OWN.format("pw-cli and pw-dump"),
@@ -610,7 +610,8 @@ def available_version_cmd(key, fam: str) -> list[str] | None:
 # EPEL 8 has no rich-argparse. openSUSE Leap 16.0 has rich but no
 # rich-argparse, and no scipy at all. On RHEL, Rocky and Alma, innoextract
 # and msitools come from EPEL 8 and 9, 7zip from EPEL 9 and 10, and EL10 has
-# no innoextract or msitools at all. apt and dnf abort the whole install
+# no innoextract or msitools at all. No EPEL has Calf, and EPEL 9 has no LSP
+# plugins either. apt and dnf abort the whole install
 # over one name they cannot find. So the machine is asked before one of these
 # names is printed, rather than given a per-release table that goes stale
 # with the next release. Only these: an answer can be wrong in ways that cost
@@ -619,7 +620,7 @@ def available_version_cmd(key, fam: str) -> list[str] | None:
 _KNOWN_GAPS = {
     DEBIAN: (RICH_ARGPARSE, PW_LV2_LOADER),
     FEDORA: (RICH, RICH_ARGPARSE, PW_LV2_LOADER, INNOEXTRACT, SEVENZIP,
-             MSITOOLS),
+             MSITOOLS, LSP_LV2, CALF_LV2),
     SUSE: (RICH_ARGPARSE, SCIPY),
 }
 

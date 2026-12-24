@@ -76,6 +76,15 @@ It checks the common causes and prints a pasteable report:
   you run the native package, or vice versa. EasyEffects never sees them.
 - **A missing impulse file.** The convolver references a `.irs` that isn't in
   the irs directory, so the speaker correction is silent.
+- <a id="missing-effect-plugins"></a>**Missing effect plugins.** The limiters,
+  the equalizer and the loudness boost need the LSP plugins, and the bass
+  enhancer on SoundWire laptops needs Calf. Without them EasyEffects skips those
+  effects and plays the rest, so the preset usually sounds too quiet. To check
+  in EasyEffects itself, pick the preset and click *Limiter* in its list of
+  effects. If the plugins are missing, the page says *Effect Not Available*.
+  `--doctor` prints how to install them. Then restart EasyEffects. A run that
+  finds them missing stops before writing presets, unless your distribution has
+  no package for them: then it only warns.
 - **No Dolby preset selected**, or EasyEffects' global bypass is on. Its switch
   is the highlighted top-left toggle below. If you use the Flatpak EasyEffects,
   the run can't select the preset: pick it in Presets. If your output is a
@@ -121,6 +130,10 @@ because without Dolby's content analysis it distorts on quiet→loud transitions
 ([why](research/adaptive-processing.md#why-autogain-is-bypassed-by-default)).
 Try these in order:
 
+- **On EasyEffects, check that its plugins are installed.** Without LSP the
+  preset loses its loudness boost, and `--enable level-restore` changes nothing.
+  `python3 dolby_to_easyeffects.py --doctor` reports it
+  ([how to check by hand](#missing-effect-plugins)).
 - **Re-run the script with `--enable autogain`.** On HDA speakers, the volume
   leveler ships bypassed by default and carries most of the loudness gap: ~+9 dB
   measured on program material. The trade-off: without Dolby's content analysis,

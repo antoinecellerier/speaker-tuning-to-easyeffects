@@ -101,6 +101,12 @@ Versions are date-based (`vYYYY.MM`). Watch this repository on GitHub
 
 ### Added
 
+- A run now stops before writing presets when EasyEffects can't find the LSP or
+  Calf plugins they need, and prints how to install them. It only warns when
+  your distribution doesn't package them. `--doctor` reports it too. Without
+  LSP, EasyEffects skips the limiters and the loudness boost, so the preset
+  plays too quiet.
+  ([#194](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/194))
 - When a driver download holds no tuning for your laptop, the run lists the ones
   made for other models with the same audio chip, and says when using one makes
   sense. Passing an XML made for another model prints a warning.

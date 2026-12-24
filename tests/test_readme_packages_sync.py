@@ -40,10 +40,28 @@ README = "\n\n".join(
 # above the bullets rather than a line number, so the check survives edits
 # elsewhere in the docs.
 LISTS = (
-    ("Install commands for your distro", tuple(packages.PYTHON_KEYS)),
+    ("Install commands for your distro", packages.PYTHON_KEYS),
     ("Install the **LV2 builds**", (packages.LSP_LV2, packages.CALF_LV2)),
     ("Add your distribution's `lv2info`", (packages.LV2INFO,)),
 )
+
+# The plugins the README's list adds, only where installing the distribution's
+# own easyeffects doesn't bring them in. Read from what each installs by
+# default in a container on 2026-12-24 (Gentoo: its ebuild; FreeBSD: its port).
+_NOT_WITH_EASYEFFECTS = {
+    packages.DEBIAN: (packages.CALF_LV2,),
+    packages.ARCH: (packages.LSP_LV2, packages.CALF_LV2),
+    packages.ALPINE: (packages.LSP_LV2, packages.CALF_LV2),
+    packages.GENTOO: (packages.LSP_LV2, packages.CALF_LV2),
+}
+
+
+def _keys(keys, fam: str):
+    """The keys one row's command covers."""
+    if keys is packages.PYTHON_KEYS:
+        return (*keys, *_NOT_WITH_EASYEFFECTS.get(fam, ()))
+    return keys
+
 
 _BULLET = re.compile(r"^- \*\*(?P<label>[^*]+):\*\*", re.M)
 # Each row carries its command in a fenced block, which GitHub renders with
@@ -117,7 +135,7 @@ def test_readme_commands_are_the_ones_the_scripts_print(lead_in, keys):
     """
     for label, command in _rows(lead_in):
         fam = _FAMILY_OF_LABEL[label]
-        expected = packages.install_command(keys, fam)
+        expected = packages.install_command(_keys(keys, fam), fam)
         if fam == packages.FREEBSD:
             command = _normalize_freebsd_python_names(command)
             expected = _normalize_freebsd_python_names(expected)
@@ -138,7 +156,7 @@ def test_a_row_without_a_command_is_one_the_module_has_none_for():
     for lead_in, keys in LISTS:
         for label, command in _rows(lead_in):
             fam = _FAMILY_OF_LABEL[label]
-            if not packages.install_command(keys, fam):
+            if not packages.install_command(_keys(keys, fam), fam):
                 assert not command, (
                     f"{label} names a command under {lead_in!r} that the "
                     "module does not have"

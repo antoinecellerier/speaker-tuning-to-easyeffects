@@ -33,7 +33,7 @@ from lib.data import speaker_pin_quirks
 from lib.data import speaker_route_quirks
 from lib.dax import discover, parse
 from lib.hardware import codecs, speakers
-from lib.report import doctor_run
+from lib.report import doctor_run, environment
 # Aliased like the generator's own import, and for the same reason: the
 # per-profile report's own vocabulary (profile_type, profile_label) is all
 # over these tests.
@@ -2392,6 +2392,9 @@ def _every_finding():
     found.append(report_findings._leveler_gap_finding(
         ["volume-leveler-compressor"], autogain_on=True))
     found.append(report_findings._firmware_gate_finding())
+    # The longest shape: both packages named.
+    found.append(environment.unpackaged_plugins_finding(
+        (packages.LSP_LV2, packages.CALF_LV2)))
     # Only the forcible shape, for the same reason as the unmodeled-feature
     # one above: the model-less wording shares this slug by design (same site,
     # two wordings) and deliberately carries no ask, so it has nothing for

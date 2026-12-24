@@ -98,6 +98,8 @@ STDLIB_ONLY = (
     # What starts EasyEffects at login: reached from --doctor and from the end
     # of a generator run's autoload, like ee_socket above.
     "lib.ee_autostart",
+    # Which plugin packages EasyEffects can't find: reached the same two ways.
+    "lib.ee_plugins",
     "lib.data.kernel_releases",
     "lib.data.speaker_pin_quirks",
     "lib.data.speaker_route_quirks",

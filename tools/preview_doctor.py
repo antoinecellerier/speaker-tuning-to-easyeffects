@@ -85,6 +85,7 @@ def _stage_install(root: Path, stamp: str | None = None) -> tuple[Path, Path]:
         (out / f"{name}.json").write_text(json.dumps({
             "_generator": stamp or autoload.generator_stamp(),
             "output": {"convolver#0": {"kernel-name": kernel, "bypass": False},
+                       "limiter#0": {},
                        "blocklist": [], "plugins_order": ["convolver#0"]},
         }, indent=4) + "\n")
     autoload.write_bypass_preset(out, _BYPASS)
@@ -167,6 +168,12 @@ SCENARIOS: dict[str, dict] = {
         "sinks": [_SPEAKER, _HEADSET], "default": _SPEAKER["name"],
         "autoload": _SPEAKER_AUTOLOAD, "preset": "Dolby-Balanced",
         "graph_rate": 192000},
+    "effect-plugins-missing": {
+        "why": "EasyEffects without the LSP plugin package, so it skips the "
+               "limiters and the loudness boost (issue #194)",
+        "sinks": [_SPEAKER, _HEADSET], "default": _SPEAKER["name"],
+        "autoload": _SPEAKER_AUTOLOAD, "preset": "Dolby-Balanced",
+        "env": {"DEMO_MISSING_PLUGINS": "lsp"}},
     "session-launched": {
         "why": "EasyEffects' own autostart toggle is off, and the desktop "
                "session's startup file launches it with --service-mode "
@@ -217,7 +224,9 @@ def _scenario(slug: str):
     Yields the staged install as (output_dir, irs_dir, autoload_dir, rc_path).
     """
     spec = SCENARIOS[slug]
-    saved_env = {k: os.environ.get(k) for k in spec.get("env", ())}
+    # Every other scenario has the plugins, whatever the capture machine has.
+    env = {"DEMO_MISSING_PLUGINS": "none", **spec.get("env", {})}
+    saved_env = {k: os.environ.get(k) for k in env}
     saved = {
         "enum": sinks._enumerate_audio_sinks,
         "default": sinks.live_session,
@@ -324,7 +333,7 @@ def _scenario(slug: str):
             # into subprocesses, so a staging failure that skipped the
             # restore would inject the synthetic codec into every later
             # scenario and test in the process.
-            os.environ.update(spec.get("env", {}))
+            os.environ.update(env)
             yield out_dir, irs_dir, autoload_dir, rc_path
         finally:
             sinks._enumerate_audio_sinks = saved["enum"]

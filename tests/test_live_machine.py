@@ -34,7 +34,7 @@ from pathlib import Path
 
 import pytest
 
-from lib import ee_paths, host, packages, tool_env
+from lib import ee_paths, ee_plugins, host, packages, tool_env
 # Bound before the autouse `no_live_easyeffects_probe` fixture patches the
 # module attribute, as tests/test_pw_doctor.py does.
 from lib.ee_socket import easyeffects_running as unpatched_ee_probe
@@ -181,6 +181,14 @@ def test_pgrep_still_answers_for_a_running_process():
     assert age is not None and age > 0
     # Three states, and "couldn't ask" is the one a format change produces.
     assert unpatched_ee_probe() in (True, False)
+
+
+def test_a_process_root_still_reads():
+    """What `ee_plugins._other_root` tells a container's process by."""
+    if not Path("/proc/self/root").exists():
+        pytest.skip("no /proc")
+    assert os.path.samestat(os.stat(f"/proc/{os.getpid()}/root"), os.stat("/"))
+    assert not ee_plugins._other_root(str(os.getpid()))
 
 
 def test_the_pipewire_daemons_environment_still_reads():
@@ -674,6 +682,7 @@ _HOST_LOCATIONS = {
     "/lib/firmware/updates": "test_module_and_firmware_trees_are_still_where_they_are_read",
     "/proc//stat": "test_pgrep_still_answers_for_a_running_process (process_age)",
     "/proc//environ": "test_the_pipewire_daemons_environment_still_reads",
+    "/proc//root": "test_a_process_root_still_reads",
     "/proc/uptime": "test_pgrep_still_answers_for_a_running_process (process_age)",
     "/etc/xdg": "test_xdg_autostart_still_finds_an_easyeffects_entry",
     "/etc/sway/config": "exempt: a shipped compositor config, parsed by the same readers the user-file tests cover",

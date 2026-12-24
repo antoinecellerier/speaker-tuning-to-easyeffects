@@ -56,6 +56,8 @@ _EXPECTED = {
     # A session-state scenario, same shape: healthy sink and preset, and what
     # it varies is the PipeWire clock the checks read.
     "graph-rate-too-high": ("speaker", True, DOCTOR_PASS),
+    # The same shape again, varying which plugin packages are installed.
+    "effect-plugins-missing": ("speaker", True, DOCTOR_PASS),
     # Startup-state scenarios (issue #117): healthy sink and preset, and what
     # they vary is how EasyEffects gets started.
     "session-launched": ("speaker", True, DOCTOR_PASS),
@@ -109,6 +111,18 @@ def test_the_graph_rate_scenario_renders_the_warn(capsys, monkeypatch):
     assert "192000 Hz" in joined and "12 dB more" in joined
     preview_doctor.render("output-speakers")
     assert "Graph sample rate" not in capsys.readouterr().out
+
+
+def test_the_missing_plugins_scenario_renders_the_fail(capsys, monkeypatch):
+    """Issue #194. The healthy baseline passes the same check, whatever the
+    capture machine has installed."""
+    monkeypatch.setenv("COLUMNS", "80")
+    for slug, status in (("effect-plugins-missing", DOCTOR_FAIL),
+                         ("output-speakers", DOCTOR_PASS)):
+        preview_doctor.render(slug)
+        line = next(ln for ln in capsys.readouterr().out.splitlines()
+                    if "Effect plugins" in ln)
+        assert tag(status) in line, line
 
 
 def test_the_unlisted_level_scenario_renders_the_warn(capsys, monkeypatch):
