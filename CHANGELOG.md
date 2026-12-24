@@ -128,7 +128,9 @@ Versions are date-based (`vYYYY.MM`). Watch this repository on GitHub
   ([#190](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/190)),
   Framework Laptop 13 Pro (AMD Ryzen AI 300 Series), with the Intel model's
   tuning passed by hand
-  ([#179](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/179)).
+  ([#179](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/179)),
+  Lenovo IdeaPad Slim 5 16IRH10 (83HS)
+  ([#194](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/194)).
 
 ## v2026.11.1 — `--help` Works Again on Python 3.15
 
