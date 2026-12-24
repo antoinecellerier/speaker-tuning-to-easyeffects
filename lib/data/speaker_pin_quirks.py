@@ -108,6 +108,7 @@ _SPEAKER_PIN_QUIRKS = {
     (0x1028, 0x0C28): PinQuirk("", pins="0x14 0x17", since="6.10", codec_only=False, commit="89a0dff6105e"),
     (0x1028, 0x0C90): PinQuirk("", pins="0x17", since="7.2", codec_only=False, commit="914c85fad93c"),
     (0x1028, 0x0C94): PinQuirk("", pins="0x17", since="6.17", codec_only=False, commit="ec8f26092e52"),
+    (0x1028, 0x0C96): PinQuirk("", pins="0x14 0x17", since="6.17", codec_only=False, commit="6b83cc517fc0"),
     (0x1028, 0x0CBD): PinQuirk("", pins="0x17", since="6.11", codec_only=False, commit="f0d9da19d7de"),
     (0x1028, 0x0CBE): PinQuirk("", pins="0x17", since="6.11", codec_only=False, commit="f0d9da19d7de"),
     (0x1028, 0x0CBF): PinQuirk("", pins="0x17", since="6.11", codec_only=False, commit="f0d9da19d7de"),
