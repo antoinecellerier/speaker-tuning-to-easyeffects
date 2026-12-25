@@ -34,8 +34,8 @@ PipeWire filter-chain, with no GUI and no extra daemon. See
    cd speaker-tuning-to-easyeffects
    ```
 
-2. Install Python 3 with NumPy and SciPy, and any audio plugins your
-   distribution leaves out. [Install](#install) has the command for yours.
+2. Install Python 3 with NumPy and SciPy. [Install](#install) has the command
+   for your distribution.
 
 3. Follow [With EasyEffects](#with-easyeffects), or
    [Without EasyEffects](#without-easyeffects) to run the tuning as a PipeWire
@@ -70,6 +70,9 @@ PipeWire filter-chain, with no GUI and no extra daemon. See
    ```bash
    python3 dolby_to_easyeffects.py ~/Downloads/your-audio-driver.exe --autoload
    ```
+
+   If EasyEffects lacks plugins the presets need, the run prints what to
+   install.
 
    `--autoload` sets EasyEffects to apply the Dolby correction on your internal
    speaker automatically. See [Autoload](docs/dolby-to-easyeffects.md#autoload)
@@ -138,11 +141,6 @@ filter.
 The script needs Python 3, [NumPy](https://numpy.org/), and
 [SciPy](https://scipy.org/).
 
-The presets and the PipeWire filter play through the
-[LSP](https://lsp-plug.in/) and [Calf](https://calf-studio-gear.org/) plugins.
-Where a distribution doesn't install them with its `easyeffects` package, the
-command below adds them. The Flatpak EasyEffects brings its own.
-
 PipeWire's `pw-dump` is also required by the script's `--autoload`. The PipeWire
 scripts need it whenever they auto-detect your speaker sink, which is every run
 without `--target-sink`. It ships in the same package as the daemon on Debian,
@@ -161,7 +159,7 @@ Install commands for your distro:
 
 - **Debian/Ubuntu/Mint/Pop!_OS:**
   ```bash
-  sudo apt install python3-numpy python3-scipy python3-rich python3-rich-argparse calf-plugins
+  sudo apt install python3-numpy python3-scipy python3-rich python3-rich-argparse
   ```
   On older releases that don't package `python3-rich-argparse`, it's safe to
   leave it out.
@@ -176,20 +174,18 @@ Install commands for your distro:
   sudo zypper install python3-numpy python3-scipy python3-rich python3-rich-argparse
   ```
   Leap 16.0 has no SciPy package, so use the virtual environment below there.
-  SoundWire laptops also need `lv2-calf`, from
-  [Packman](https://packman.links2linux.de/).
 - **Arch/Manjaro/EndeavourOS:**
   ```bash
-  sudo pacman -S python-numpy python-scipy python-rich python-rich-argparse lsp-plugins-lv2 calf
+  sudo pacman -S python-numpy python-scipy python-rich python-rich-argparse
   ```
 - **Alpine:**
   ```bash
-  sudo apk add py3-numpy py3-scipy py3-rich lsp-plugins-lv2 calf-lv2
+  sudo apk add py3-numpy py3-scipy py3-rich
   ```
   Alpine has no rich-argparse package, so `--help` stays plain there.
-- **Gentoo:** set `USE=lv2` for `media-plugins/calf` first.
+- **Gentoo:**
   ```bash
-  sudo emerge dev-python/numpy dev-python/scipy dev-python/rich dev-python/rich-argparse media-libs/lsp-plugins media-plugins/calf
+  sudo emerge dev-python/numpy dev-python/scipy dev-python/rich dev-python/rich-argparse
   ```
 - **NixOS:**
   ```bash
@@ -204,8 +200,7 @@ Install commands for your distro:
   package branch to `latest`.
 
 If your distro isn't listed or you'd rather not touch system
-packages, a Python virtual environment works too. It covers only the Python
-packages, so install the plugins separately:
+packages, a Python virtual environment works too:
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
