@@ -26,6 +26,7 @@ never gated and runs for real in `tests/test_version.py`. `lv2info` and
 `live_machine` tests beside the code they serve.
 """
 
+import json
 import os
 import platform
 import re
@@ -346,6 +347,15 @@ def test_freebsd_hda_sysctls_still_parse():
     assert ids and all(v and s for v, s, _ in ids), ids
     pci = codecs.get_pci_audio_subsystem()
     assert pci and all(re.fullmatch(r"[0-9A-F]{4}", part) for part in pci), pci
+
+
+@freebsd_only
+def test_freebsd_mount_still_lists_as_json():
+    """Where discovery looks for a Windows partition, without /proc/mounts."""
+    out = tool_env.run(["mount", "--libxo", "json"], capture_output=True,
+                       text=True, check=True).stdout
+    mounted = json.loads(out)["mount"]["mounted"]
+    assert "/" in {m["node"] for m in mounted if m["fstype"] and m["special"]}
 
 
 @freebsd_only

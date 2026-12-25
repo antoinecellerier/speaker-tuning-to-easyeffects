@@ -6,6 +6,7 @@ through the same functions a converter calls, so it fails if a Linux path stops
 working or a FreeBSD path stops being consulted.
 """
 
+import json
 import subprocess
 
 import pytest
@@ -267,3 +268,44 @@ def test_freebsd_detection_is_shared(monkeypatch):
     assert codecs.host.is_freebsd()
     monkeypatch.setattr(codecs.host.platform, "system", lambda: "Linux")
     assert not codecs.host.is_freebsd()
+
+
+# `mount --libxo json` on FreeBSD 15.1, with an NTFS partition under ntfs-3g
+# and an sshfs mount. One mount was listed twice there.
+def _mounted(node):
+    ntfs = {"special": "/dev/md0", "node": str(node), "fstype": "fusefs"}
+    return {("mount", "--libxo", "json"): json.dumps({"mount": {"mounted": [
+        {"special": "/dev/gpt/rootfs", "node": "/", "fstype": "ufs",
+         "opts": ["local", "noatime", "soft-updates"]},
+        ntfs, ntfs,
+        {"special": "atmos@localhost:/home/atmos", "node": "/mnt/net",
+         "fstype": "fusefs.sshfs"}]}})}
+
+
+def test_freebsd_finds_a_mounted_windows_partition(monkeypatch, tmp_path):
+    monkeypatch.setattr(codecs.host, "is_freebsd", lambda: True)
+    partition = tmp_path / "my win"
+    (partition / "Windows/System32/DriverStore/FileRepository"
+     / "dax3_ext_rtk.inf_amd64_0").mkdir(parents=True)
+    _sysctl(monkeypatch, _mounted(partition))
+    assert discover._ntfs_family_mountpoints() == [partition]
+    assert discover.autoprobe_dolby_source() == partition
+
+
+@pytest.mark.parametrize("outputs", [
+    {}, {("mount", "--libxo", "json"): "/dev/md0 on /mnt (fusefs)\n"}])
+def test_a_freebsd_mount_that_cant_answer_finds_nothing(
+        outputs, monkeypatch, tmp_path):
+    monkeypatch.setattr(codecs.host, "is_freebsd", lambda: True)
+    monkeypatch.chdir(tmp_path)
+    _sysctl(monkeypatch, outputs)
+    with pytest.raises(FileNotFoundError, match="mounted through FUSE"):
+        discover.autoprobe_dolby_source()
+
+
+def test_a_host_root_is_not_asked_for_freebsds_mounts(fake_host, monkeypatch):
+    monkeypatch.setattr(codecs.host, "is_freebsd", lambda: True)
+    fake_host("/proc/mounts", "/dev/sda1 /mnt/c ntfs3 rw 0 0\n")
+    seen = _sysctl(monkeypatch, _mounted("/mnt/win"))
+    assert [str(p) for p in discover._ntfs_family_mountpoints()] == ["/mnt/c"]
+    assert seen == []

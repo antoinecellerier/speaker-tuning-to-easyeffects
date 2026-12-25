@@ -268,8 +268,8 @@ shares their definitions with `dolby_to_easyeffects.py` for generation and
 `ee_to_pipewire.py` for conversion.
 
 **Tuning input** — the script auto-discovers a tuning source when you pass
-neither an XML path nor `--windows`. It probes the mounted Windows partitions in
-`/proc/mounts` and the current directory.
+neither an XML path nor `--windows`. It probes the mounted Windows partitions
+and the current directory.
 - `xml_file` — optional positional path to the Dolby DAX3 tuning XML, such as
   `DEV_0287_SUBSYS_*.xml`, or to your laptop's audio driver download (`.exe`,
   `.msi` or `.zip`), or to a DAX2 driver `.inf`. The run unpacks a

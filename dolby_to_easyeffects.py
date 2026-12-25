@@ -65,8 +65,8 @@ _print_finding_detail = report_findings._print_finding_detail
 
 TUNING_INPUT_DESCRIPTION = (
     "the script auto-discovers a tuning source when you pass neither an XML "
-    "path nor --windows. It probes the mounted Windows partitions in "
-    "/proc/mounts and the current directory."
+    "path nor --windows. It probes the mounted Windows partitions "
+    "and the current directory."
 )
 
 

@@ -6,7 +6,7 @@ directory) and *which* file in there belongs to this laptop.
 `lib/dax/parse.py` takes over once a path is picked.
 
 One function per question. `autoprobe_dolby_source` answers the first with no
-user input, walking `/proc/mounts` and then the working directory;
+user input, walking the mounted partitions and then the working directory;
 `find_tuning_xml` answers the second, matching the `DEV_` / `MAN_` / `FUNC_` /
 `SUBSYS_` tokens in a filename against `lib/hardware/codecs.py`'s reading of
 the hardware, and falling back to each XML's own `<security-key>` when no
@@ -27,13 +27,14 @@ only in its filename, and several emitted parameters key off that answer.
 from __future__ import annotations
 
 import fnmatch
+import json
 import os
 import re
 import xml.etree.ElementTree as ET
 from collections.abc import Callable
 from pathlib import Path
 
-from lib import console, doctor, host
+from lib import console, doctor, host, tool_env
 from lib.hardware import codecs
 
 
@@ -175,8 +176,29 @@ def _unescape_proc_mount(s: str) -> str:
     return re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), s)
 
 
+def _freebsd_fuse_mountpoints() -> list[Path]:
+    """FreeBSD's disk partitions mounted through FUSE, the only way it mounts
+    NTFS. `mount` doesn't say which are NTFS: ntfs-3g's is plain ``fusefs``.
+
+    Only a mount with a disk behind it, because looking into a network one can
+    hang: sshfs's device is ``user@host:path``. One mount can be listed twice.
+    """
+    try:
+        listing = tool_env.run(["mount", "--libxo", "json"],
+                               capture_output=True, text=True)
+        mounted = json.loads(listing.stdout)["mount"]["mounted"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    return list(dict.fromkeys(
+        Path(m["node"]) for m in mounted
+        if m.get("fstype", "").partition(".")[0] == "fusefs"
+        and m.get("special", "").startswith("/dev/")))
+
+
 def _ntfs_family_mountpoints() -> list[Path]:
-    """Return mountpoints from /proc/mounts whose fstype can hold Windows."""
+    """Return the mountpoints whose fstype can hold Windows."""
+    if host.live_freebsd():
+        return _freebsd_fuse_mountpoints()
     try:
         data = host.path("/proc/mounts").read_text()
     except OSError:
@@ -413,8 +435,8 @@ def autoprobe_dolby_source(
 
     Tries, in order:
 
-    1. **Mount probe**: enumerate NTFS-family mountpoints from
-       ``/proc/mounts`` and keep any whose DriverStore contains at least one
+    1. **Mount probe**: enumerate the mountpoints that can hold Windows
+       and keep any whose DriverStore contains at least one
        ``dax3_ext_*.inf_*`` subdir, or for which *also* says the DriverStore
        holds another tuning the run reads, such as a Sonitude or DAX2
        package (`lib/tuning_lookup.py` `FINDERS`).
@@ -481,13 +503,16 @@ def autoprobe_dolby_source(
             return hardware_matches[0]
 
     if not candidates:
+        freebsd = host.live_freebsd()
         if inspected_mounts:
             mount_desc = (
-                "no Dolby DriverStore found on mounted NTFS filesystems "
+                "no Dolby DriverStore found on mounted "
+                f"{'FUSE' if freebsd else 'NTFS'} filesystems "
                 f"({', '.join(str(p) for p in inspected_mounts)})"
             )
         else:
-            mount_desc = "no NTFS-family filesystems mounted"
+            mount_desc = ("no NTFS partition mounted through FUSE" if freebsd
+                          else "no NTFS-family filesystems mounted")
         cwd_desc = (
             f"no Dolby-shaped XMLs found under {cwd} "
             f"(searched up to {_CWD_PROBE_MAX_DEPTH} levels deep)"

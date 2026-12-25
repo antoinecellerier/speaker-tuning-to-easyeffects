@@ -1108,7 +1108,7 @@ def test_tool_env_answers_as_a_machine_without_the_tool_while_live_machine_are_o
 
 ENV_TOOLS = (
     "7z", "7zz", "amixer", "dmesg", "git", "innoextract", "lv2info",
-    "msiextract", "msiinfo", "pgrep", "procstat", "ps", "spa-json-dump",
+    "mount", "msiextract", "msiinfo", "pgrep", "procstat", "ps", "spa-json-dump",
     "sysctl",
 )
 

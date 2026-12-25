@@ -136,9 +136,10 @@ prints when run on that model.
 
 **Windows partition or extracted DriverStore.** Omitting `--windows` and the
 positional XML triggers the autoprobe. It enumerates the NTFS-family mountpoints
-in `/proc/mounts`: `ntfs`, `ntfs3` and `fuseblk`. It keeps any whose DriverStore
-contains `dax3_ext_*.inf_*` subdirs, whether a full system root like
-`/mnt/windows/Windows` or a drive-root mount like `/mnt/c`.
+in `/proc/mounts`: `ntfs`, `ntfs3` and `fuseblk`. On FreeBSD, it enumerates the
+disks that `mount` lists as `fusefs`, as `ntfs-3g` mounts them. It keeps any
+whose DriverStore contains `dax3_ext_*.inf_*` subdirs, whether a full system
+root like `/mnt/windows/Windows` or a drive-root mount like `/mnt/c`.
 
 If nothing mounted matches, it falls back to a bounded walk of the current
 directory. It looks for any directory whose files include a Dolby-shaped XML:

@@ -99,6 +99,12 @@ Versions are date-based (`vYYYY.MM`). Watch this repository on GitHub
 
 ## Unreleased
 
+### Added
+
+- On FreeBSD, the run now finds your tuning on a mounted Windows partition by
+  itself, as on Linux
+  ([#178](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/178)).
+
 ## v2026.12 — Initial FreeBSD Support and a Missing-Plugin Check
 
 The scripts now run on FreeBSD, with EasyEffects. A run now also tells you when
