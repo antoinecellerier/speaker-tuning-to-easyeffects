@@ -39,6 +39,7 @@ EFFECTS = {
     "bass_enhancer": (packages.CALF_LV2, _CALF, "BassEnhancer"),
 }
 
+# Flathub's. Another build of the app can name its own (`_flatpak_extension`).
 FLATPAK_EXTENSIONS = {
     packages.LSP_LV2: "org.freedesktop.LinuxAudio.Plugins.LSP",
     packages.CALF_LV2: "org.freedesktop.LinuxAudio.Plugins.Calf",
@@ -144,37 +145,47 @@ def missing_native(effects, dirs) -> tuple[str, ...]:
     return _in_order(key for key, _base, _name in wanted)
 
 
-def _flatpak_branch(key: str) -> str:
-    """The branch of this extension the deployed EasyEffects mounts, from the
-    app's own metadata, or "" when that can't be read. Flatpak ignores any
-    other branch on disk."""
-    for root in ee_paths.flatpak_install_roots():
+def _flatpak_extension(key: str) -> tuple[str, str]:
+    """The ID and branch of this extension the deployed EasyEffects mounts,
+    from the app's own metadata: Fedora's build uses org.fedoraproject IDs.
+    Flathub's ID and no branch when that can't be read. Flatpak ignores any
+    other branch on disk.
+
+    Of two installed, the per-user one: `flatpak run` looks there first
+    (``man flatpak-run``)."""
+    plugin = "." + FLATPAK_EXTENSIONS[key].rpartition(".")[2]
+    for root in reversed(ee_paths.flatpak_install_roots()):
         path = root / ee_paths.FLATPAK_APP_ID / "current/active/metadata"
         parser = configparser.ConfigParser(interpolation=None, strict=False)
         try:
             parser.read_string(path.read_text(encoding="utf-8"))
         except (OSError, UnicodeError, configparser.Error):
             continue
-        branch = parser.get(f"Extension {FLATPAK_EXTENSIONS[key]}", "version",
-                            fallback="")
-        if branch:
-            return branch
-    return ""
+        for section in parser.sections():
+            kind, _, name = section.partition(" ")
+            if kind == "Extension" and name.endswith(
+                    ".LinuxAudio.Plugins" + plugin):
+                return name, parser.get(section, "version", fallback="")
+        break
+    return FLATPAK_EXTENSIONS[key], ""
 
 
-def flatpak_ref(key: str) -> str:
-    """What to hand ``flatpak install`` for this package's extension."""
-    branch = _flatpak_branch(key)
-    return FLATPAK_EXTENSIONS[key] + (f"//{branch}" if branch else "")
+def flatpak_install_args(key: str) -> str:
+    """What to hand ``flatpak install`` for this package's extension. The
+    remote is named only for Flathub's: without one, flatpak searches those
+    configured and asks."""
+    name, branch = _flatpak_extension(key)
+    remote = "flathub " if name == FLATPAK_EXTENSIONS[key] else ""
+    return remote + name + (f"//{branch}" if branch else "")
 
 
 def _flatpak_deployed(key: str) -> bool:
-    branch = _flatpak_branch(key) or "*"
+    name, branch = _flatpak_extension(key)
     for root in ee_paths.flatpak_install_roots():
-        extension = root.parent / "runtime" / FLATPAK_EXTENSIONS[key]
+        extension = root.parent / "runtime" / name
         try:
             # <id>/<arch>/<branch>
-            if any(extension.glob(f"*/{branch}")):
+            if any(extension.glob(f"*/{branch or '*'}")):
                 return True
         except OSError:
             continue

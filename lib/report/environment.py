@@ -544,7 +544,7 @@ def missing_plugins_error(missing) -> str:
 
 def _plugin_install_steps(missing, flatpak: bool) -> list[tuple[str, str]]:
     if flatpak:
-        return [("cta", "flatpak install flathub " + ee_plugins.flatpak_ref(k))
+        return [("cta", "flatpak install " + ee_plugins.flatpak_install_args(k))
                 for k in missing]
     if packages.family() == packages.NIXOS:
         # Not `install_steps`: its NixOS option reaches the PipeWire daemon,
@@ -600,7 +600,9 @@ def missing_plugins_error_steps(missing, flatpak: bool
             ("cta", _QUIT_IF_RUNNING),
             ("cta", f"  {_ee_quit_command(flatpak)}"),
             ("cta", "Then run the converter again, with the same command as "
-                    "before."))
+                    "before."),
+            ("dim", "If the plugins are installed and this check is wrong, "
+                    "add --skip-ee-check."))
 
 
 def unpackaged_plugins(missing, flatpak: bool) -> tuple[str, ...]:

@@ -119,7 +119,7 @@ def test_flatpak_extensions(tmp_path, monkeypatch):
     active.mkdir(parents=True)
     name = ee_plugins.FLATPAK_EXTENSIONS[LSP]
     assert ee_plugins.missing({"limiter"}, flatpak=True) == (LSP,)
-    assert ee_plugins.flatpak_ref(LSP) == name
+    assert ee_plugins.flatpak_install_args(LSP) == f"flathub {name}"
     # A per-user app uses a system-wide extension.
     extension = tmp_path / "sys/runtime" / name / "x86_64"
     (extension / "24.08").mkdir(parents=True)
@@ -129,9 +129,50 @@ def test_flatpak_extensions(tmp_path, monkeypatch):
         "[Application]\nname=x\n\n[Extension org.freedesktop.LinuxAudio."
         "Plugins.LSP]\ndirectory=extensions/Plugins/LSP\nversion=25.08\n")
     assert ee_plugins.missing({"limiter"}, flatpak=True) == (LSP,)
-    assert ee_plugins.flatpak_ref(LSP) == f"{name}//25.08"
+    assert ee_plugins.flatpak_install_args(LSP) == f"flathub {name}//25.08"
     (extension / "25.08").mkdir()
     assert ee_plugins.missing({"limiter"}, flatpak=True) == ()
+
+
+def test_fedoras_flatpak_names_its_own_extensions(tmp_path, monkeypatch):
+    """Flathub's extension beside it is one this build never mounts. Groups as
+    in src.fedoraproject.org/flatpaks/easyeffects."""
+    monkeypatch.setattr(ee_paths, "flatpak_install_roots",
+                        lambda: (tmp_path / "app",))
+    active = tmp_path / "app" / ee_paths.FLATPAK_APP_ID / "current/active"
+    active.mkdir(parents=True)
+    ours = "org.fedoraproject.LinuxAudio.Plugins"
+    (active / "metadata").write_text("".join(
+        f"[Extension {ours}{name}]\nversion=f45\n\n"
+        for name in ("", ".Calf", ".LSP", ".MDA")))
+    flathubs = tmp_path / "runtime" / ee_plugins.FLATPAK_EXTENSIONS[LSP]
+    (flathubs / "x86_64/f45").mkdir(parents=True)
+    wanted = {"limiter", "bass_enhancer"}
+    assert ee_plugins.missing(wanted, flatpak=True) == (LSP, CALF)
+    assert ee_plugins.flatpak_install_args(LSP) == f"{ours}.LSP//f45"
+    for name in ("LSP", "Calf"):
+        (tmp_path / "runtime" / f"{ours}.{name}" / "x86_64/f45").mkdir(
+            parents=True)
+    assert ee_plugins.missing(wanted, flatpak=True) == ()
+
+
+def test_of_two_flatpaks_the_per_user_one_answers(tmp_path, monkeypatch):
+    """`flatpak run` starts that one, whichever build the other is."""
+    roots = (tmp_path / "sys" / "app", tmp_path / "user" / "app")
+    monkeypatch.setattr(ee_paths, "flatpak_install_roots", lambda: roots)
+    flathub = (ee_plugins.FLATPAK_EXTENSIONS[LSP], "25.08")
+    fedora = ("org.fedoraproject.LinuxAudio.Plugins.LSP", "f45")
+    actives = [r / ee_paths.FLATPAK_APP_ID / "current/active" for r in roots]
+    for active in actives:
+        active.mkdir(parents=True)
+    name, branch = flathub
+    (tmp_path / "sys/runtime" / name / "x86_64" / branch).mkdir(parents=True)
+    for system, user, absent in ((fedora, flathub, ()),
+                                 (flathub, fedora, (LSP,))):
+        for active, (name, branch) in zip(actives, (system, user)):
+            (active / "metadata").write_text(
+                f"[Extension {name}]\nversion={branch}\n")
+        assert ee_plugins.missing({"limiter"}, flatpak=True) == absent
 
 
 def test_status_and_steps(monkeypatch):
@@ -280,3 +321,5 @@ def test_a_refused_run_exits_1_and_writes_nothing(
     if refused:
         package = {"lsp": "lsp-plugins-lv2", "calf": "calf"}[absent]
         assert f"sudo pacman -S {package}" in text.out + text.err
+        # The way past a wrong answer, which the case above shows works.
+        assert "--skip-ee-check" in text.out + text.err
