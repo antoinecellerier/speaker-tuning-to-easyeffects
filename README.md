@@ -297,9 +297,10 @@ you see one, get the
 or `git pull`, and **re-run the script you used**, `dolby_to_easyeffects.py` or
 `dolby_to_pipewire.py`, with the same flags as before, to regenerate your
 preset. The run loads it into a running EasyEffects when it can, and says what
-to pick otherwise. Other entries are tooling, packaging, docs, or new-device
-support that doesn't alter existing devices' output, so there's nothing to
-regenerate.
+to pick otherwise. Add `--force` to `dolby_to_pipewire.py`, so that it replaces
+the filter you installed. Other entries are tooling, packaging, docs, or
+new-device support that doesn't alter existing devices' output, so there's
+nothing to regenerate.
 
 ## Supported devices
 

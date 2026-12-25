@@ -128,7 +128,8 @@ If the preset sounds right but quieter than Windows, part of the gap is
 expected. On HDA speakers, Dolby's dynamic volume leveler ships bypassed,
 because without Dolby's content analysis it distorts on quiet→loud transitions
 ([why](research/adaptive-processing.md#why-autogain-is-bypassed-by-default)).
-Try these in order:
+Try these in order. When you re-run `dolby_to_pipewire.py`, add `--force`, so
+that it replaces the filter you installed.
 
 - **On EasyEffects, check that its plugins are installed.** Without LSP the
   preset loses its loudness boost, and `--enable level-restore` changes nothing.

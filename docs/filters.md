@@ -22,6 +22,10 @@ repeat it as many times as needed. To undo an `--enable NAME` you passed, leave
 that flag out instead. If you use the Flatpak EasyEffects, pick the preset again
 in its Presets menu after each rebuild: the run can't reload it.
 
+On the PipeWire filter-chain there is no window to switch effects off in.
+Rebuild without one filter at a time instead, with `--force` to replace the
+filter you installed: `python3 dolby_to_pipewire.py --force --disable volmax`.
+
 | Name | What to try if you hear... |
 |------|----------------------------|
 | `volmax` | Loud parts distort or sound crushed. Drops the static ~+6 dB `volmax-boost` loudness gain. See the note below. |
