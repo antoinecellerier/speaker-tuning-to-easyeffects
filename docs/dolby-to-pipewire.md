@@ -169,7 +169,8 @@ distribution. Install the **LV2 builds**, because the base `lsp-plugins` and
   ```bash
   sudo apk add lsp-plugins-lv2 calf-lv2
   ```
-- **Gentoo:** set `USE=lv2` for `media-plugins/calf` first.
+- **Gentoo:** set `USE=lv2` for `media-libs/lsp-plugins` and
+  `media-plugins/calf` first.
   ```bash
   sudo emerge media-libs/lsp-plugins media-plugins/calf
   ```

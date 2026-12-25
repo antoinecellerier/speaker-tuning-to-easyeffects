@@ -102,11 +102,11 @@ Two shapes of gap are recorded rather than papered over. `UNPACKAGED` carries
 what to say where a family has no package at all. Calf reaches openSUSE only
 through Packman. NixOS installs LV2 plugins declaratively, because a `nix-shell`
 never reaches the daemon. `CAVEATS` carries what to add where the name resolves
-but the default build does not deliver: Gentoo's `media-plugins/calf` needs
-`USE=lv2`. Dropping either silently would turn "install these two" into a
-command that installs one and reports success. `pw-cli`/`pw-dump` and
-`spa-json-dump` are separate keys for the same reason: openSUSE and Alpine ship
-them in different packages.
+but the default build does not deliver: Gentoo's `media-libs/lsp-plugins` and
+`media-plugins/calf` need `USE=lv2`. Dropping either silently would turn
+"install these two" into a command that installs one and reports success.
+`pw-cli`/`pw-dump` and `spa-json-dump` are separate keys for the same reason:
+openSUSE and Alpine ship them in different packages.
 
 Names are per-repository facts, verified against each distribution's own binary
 index. Repology tracks Debian, Fedora and openSUSE at *source* granularity, so

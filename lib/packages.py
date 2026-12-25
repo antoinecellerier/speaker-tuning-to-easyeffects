@@ -359,8 +359,9 @@ UNPACKAGED.update({(key, NIXOS): _nixos_bodies([key], _NIX_REBUILD)[0]
 # *before* the command rather than instead of it: the command is right as far
 # as it goes, but a block read top to bottom is a block pasted top to bottom,
 # and a caveat underneath arrives after the build it was meant to change.
-# (`media-libs/lsp-plugins` needs no caveat: its ebuild has `+lv2`.)
 CAVEATS = {
+    (LSP_LV2, GENTOO): "first set USE=lv2 for media-libs/lsp-plugins — the "
+                       "default build ships no .lv2 bundle",
     (CALF_LV2, GENTOO): "first set USE=lv2 for media-plugins/calf — the "
                         "default build ships no .lv2 bundle",
     (LV2INFO, GENTOO): "first set USE=tools for media-libs/lilv — lv2info is "

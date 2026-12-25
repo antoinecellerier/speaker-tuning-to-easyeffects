@@ -345,10 +345,10 @@ def test_install_steps_is_unindented_and_the_hint_owns_the_margin(monkeypatch):
 def test_a_gentoo_caveat_prints_after_the_command_not_instead_of_it(monkeypatch):
     """An atom that resolves and still builds without the .lv2 bundle.
 
-    `media-plugins/calf` is the right atom and `emerge` installs it happily,
-    but USE=lv2 is off by default — so the reader lands in the trap a wrong
-    sub-package sets elsewhere: a clean install and a chain that still won't
-    load. The command is right as far as it goes, which is why the caveat
+    Both atoms are right and `emerge` installs them happily, but USE=lv2 is
+    off by default for each (lsp-plugins 1.2.14 had it on) — so the reader
+    lands in the trap a wrong sub-package sets elsewhere: a clean install and
+    a chain that still won't load. The command is right as far as it goes, which is why the caveat
     rides after it instead of replacing it; dropping the command would send a
     Gentoo reader looking for a package that is right there.
     """
@@ -359,10 +359,9 @@ def test_a_gentoo_caveat_prints_after_the_command_not_instead_of_it(monkeypatch)
         lambda style, text="": lines.append((style, text)))
     assert [t for s, t in lines if s == "cta"] == [
         "  sudo emerge media-libs/lsp-plugins media-plugins/calf"]
-    assert any("USE=lv2" in t for s, t in lines if s == "dim"), lines
-    # And no caveat where the ebuild already answers: lsp-plugins has `+lv2`,
-    # so a note there would be a warning about nothing.
-    assert (packages.LSP_LV2, packages.GENTOO) not in packages.CAVEATS
+    for atom in ("media-libs/lsp-plugins", "media-plugins/calf"):
+        assert any(f"USE=lv2 for {atom}" in t for s, t in lines
+                   if s == "dim"), lines
 
 
 def test_nixos_gets_a_shell_for_python_and_a_note_for_the_daemon(monkeypatch):
