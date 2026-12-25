@@ -17,7 +17,7 @@ directory it doesn't find on its own, or picks one when it finds several, as
 [How the script finds your XML and codec](#how-the-script-finds-your-xml-and-codec)
 describes.
 
-**No Windows partition, on a Lenovo laptop?** Run
+<a id="lenovo-fetcher"></a>**No Windows partition, on a Lenovo laptop?** Run
 `tools/fetch_driver/get_lenovo_dax_xml.py`. It resolves the audio-driver package
 for your machine type from Lenovo's update catalog, downloads and
 checksum-verifies it, and extracts the DAX3 tuning XML. It needs
@@ -39,8 +39,8 @@ apply the preset automatically.
 ## From a vendor driver download
 
 With no Windows partition, take the tuning from your model's audio driver,
-downloaded from the vendor's support site. On a Lenovo, the fetcher above finds
-and downloads it for you.
+downloaded from the vendor's support site. On a Lenovo,
+[the fetcher](#lenovo-fetcher) finds and downloads it for you.
 
 1. Download your model's audio driver. Not every audio download carries the
    tuning. On ASUS's support site, take the one titled *Dolby Atmos driver*,
