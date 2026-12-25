@@ -6,7 +6,7 @@ drivers into [EasyEffects](https://github.com/wwmm/easyeffects) 8.x output
 presets. Your speakers get the same speaker correction, EQ, and dynamics
 processing as on Windows, at zero added latency.
 
-Confirmed on over 60 laptops from ASUS, Framework, HP, Lenovo, Microsoft and
+Confirmed on over 75 laptops from ASUS, Framework, HP, Lenovo, Microsoft and
 Motorola: see [Supported devices](#supported-devices). Tested yours?
 [Report it](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/new?template=device-report.yml),
 whether it works or not.

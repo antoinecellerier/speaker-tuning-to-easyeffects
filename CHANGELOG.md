@@ -99,25 +99,34 @@ Versions are date-based (`vYYYY.MM`). Watch this repository on GitHub
 
 ## Unreleased
 
+## v2026.12 — Initial FreeBSD Support and a Missing-Plugin Check
+
+The scripts now run on FreeBSD, with EasyEffects. A run now also tells you when
+EasyEffects can't find the plugins its presets need.
+
 ### Added
 
+- The scripts now run on FreeBSD, with EasyEffects: they match a tuning to your
+  audio codec, and the Lenovo fetcher detects the machine type. The PipeWire
+  route can't run on FreeBSD's own packages, and `--speaker-info` and `--doctor`
+  still have gaps
+  ([#178](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/178)).
+  Thanks to @demperor-music
+  ([#175](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/pull/175)).
 - A run now stops before writing presets when EasyEffects can't find the LSP or
   Calf plugins they need, and prints how to install them. It only warns when
-  your distribution doesn't package them. `--doctor` reports it too. Without
-  LSP, EasyEffects skips the limiters and the loudness boost, so the preset
-  plays too quiet.
+  your distribution doesn't package them. Without LSP, EasyEffects skips the
+  limiters and usually the loudness boost, so the preset usually plays too
+  quiet; `--doctor` reports it for presets already installed.
   ([#194](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/194))
 - When a driver download holds no tuning for your laptop, the run lists the ones
-  made for other models with the same audio chip, and says when using one makes
-  sense. Passing an XML made for another model prints a warning.
+  for other hardware with the same audio chip, or counts them when there are
+  many, and says when using one makes sense. Passing an XML named for different
+  audio hardware prints a warning. SoundWire laptops get neither.
   ([#179](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/179))
-- Audio codec IDs are detected on FreeBSD for automatic tuning lookup, and the
-  Lenovo fetcher reads the machine type from SMBIOS there. Thanks to
-  @demperor-music
-  ([#175](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/pull/175)).
 - Packagers can point the scripts at their own copies of the tools they run
-  by substituting `@TOOLS_PATH@` in `lib/tool_env.py`. Tools that talk to the
-  running system, such as PipeWire's and systemd's, keep the system `PATH`.
+  by substituting `@TOOLS_PATH@` in `lib/tool_env.py`. Tools tied to the running
+  system, such as `pw-cli` and `systemctl`, keep the system `PATH`.
   Thanks to @LRFLEW
   ([#191](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/pull/191)).
 - Mark additional tested devices: ThinkPad X1 Carbon 7th (20R1)
