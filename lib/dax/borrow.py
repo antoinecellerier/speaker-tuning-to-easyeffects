@@ -131,8 +131,9 @@ def steps(dirs: list[Path], where: Path,
     ]
     if len(found) > _MOST_LISTED:
         lines += [
-            ("", f"{len(found)} tunings here are for other models with the "
-                 "same audio chip, in"),
+            ("", f"{len(found)} tunings here are for other models, or other "
+                 "versions of yours, with"),
+            ("", "the same audio chip. They are in"),
             ("", "  " + doctor.shell_word(where)),
             ("", 'The "Using another model\'s tuning" section of '
                  "docs/getting-the-xml.md"),
@@ -141,11 +142,11 @@ def steps(dirs: list[Path], where: Path,
         ]
     else:
         lines += [
-            ("", "These are for other models with the same audio chip. The "
-                 "files give only"),
-            ("", "a model's audio ID, the \"Codec subsystem\" that "
-                 "--speaker-info prints when"),
-            ("", "run on that model:"),
+            ("", "These are for other models, or other versions of yours, "
+                 "with the same audio"),
+            ("", "chip. The files give only an audio ID, the \"Codec "
+                 "subsystem\" that"),
+            ("", "--speaker-info prints when run on that laptop:"),
             *(("", f"  {_spelled(subsys)}  {doctor.shell_word(xml)}")
               for subsys, xml in found.items()),
         ]

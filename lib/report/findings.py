@@ -286,17 +286,20 @@ def _borrowed_tuning_finding(theirs: str, ours: str,
     Read off the filename, so it says what the name says. A different chip
     doesn't rule the tuning out, since driver packages hold identical ones
     named for different chips. But one subsystem can have a different tuning
-    per chip (issue #33), so it is a sign of the wrong file.
+    per chip (issue #33), so it is a sign of the wrong file. Nor does another
+    subsystem prove another model: 17AA:38D5 and 17AA:38D6 are both the
+    Yoga Pro 9 16IMH9.
     """
     chip = (", with a different audio chip, so check that it is the right "
             "file" if chip_differs else "")
     return Finding(
         slug="borrowed-tuning",
-        detail="This tuning's filename names another model's audio hardware "
-               f"({theirs}; this laptop's is {ours}){chip}. Use it only if "
-               "you know both models have the same speakers.",
-        ask="This tuning was made for another model: if it sounds wrong, use "
-            "your own model's, if there is one")
+        detail="This tuning's filename names different audio hardware "
+               f"({theirs}; this laptop's is {ours}){chip}. It is for another "
+               "model, or another version of yours. Use it only if you know "
+               "both have the same speakers.",
+        ask="This tuning was made for different audio hardware: if it sounds "
+            "wrong, use your own laptop's, if there is one")
 
 
 def _vendor_only_finding() -> Finding:

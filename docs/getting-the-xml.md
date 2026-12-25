@@ -127,9 +127,10 @@ tuning corrects one set of speakers, and can sound wrong on others.
 
 Pass that model's driver download, as [above](#from-a-vendor-driver-download).
 When it holds nothing for your laptop, the run stops and lists the tunings made
-for other models with the same audio chip, or counts them when there are many.
-Then pass the XML you want by its path. `SUBSYS_` in its name is the other
-model's subsystem ID, which `--speaker-info` prints when run on that model.
+for other models, or other versions of yours, with the same audio chip. It
+counts them instead when there are many. Then pass the XML you want by its path.
+`SUBSYS_` in its name is the other model's subsystem ID, which `--speaker-info`
+prints when run on that model.
 
 ## How the script finds your XML and codec
 
