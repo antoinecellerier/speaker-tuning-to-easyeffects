@@ -111,7 +111,7 @@ Match **both** parts of the filename to your codec:
 `python3 dolby_to_easyeffects.py --speaker-info` shows both IDs for each codec,
 as `Vendor:` and `Codec subsystem:`. Before the Python dependencies are
 installed, `cat /proc/asound/card*/codec* | grep -E 'Vendor|Subsystem'` shows
-them on Linux; on FreeBSD, `sysctl dev.hdacc.%pnpinfo dev.hdaa.%pnpinfo` shows
+them on Linux; on FreeBSD, `sysctl dev.hdacc dev.hdaa | grep pnpinfo` shows
 the same pair as `vendor`/`device` on the codec and `subsystem` on its audio
 function group. The subsystem alone is not enough, because Lenovo reuses
 subsystem IDs across different codecs. Picking the other codec's tuning sounds

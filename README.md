@@ -200,8 +200,8 @@ Install commands for your distro:
   ```bash
   sudo pkg install py3XX-numpy py3XX-scipy py3XX-rich py3XX-rich-argparse
   ```
-  EasyEffects is in FreeBSD's `latest` package branch and not in the default
-  `quarterly` one.
+  If `pkg` doesn't find `easyeffects`, switch from FreeBSD's default `quarterly`
+  package branch to `latest`.
 
 If your distro isn't listed or you'd rather not touch system
 packages, a Python virtual environment works too. It covers only the Python
