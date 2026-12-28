@@ -21,6 +21,11 @@ name: Mark confirmed device as tested
 #     prefix rule that let Claude do those had an argument that ran a
 #     program or published a file (`git push --receive-pack`, `git diff
 #     --output`, `git commit -F`, `gh pr create --body-file`).
+#   - `--permission-mode default` in claude_args is what makes the allowlist
+#     a limit. The action otherwise passes `--permission-mode auto`, where
+#     edits anywhere in the checkout run unasked and a safety review may pass
+#     a command no rule covers (docs/usage.md, "Permission mode", in the
+#     action repo).
 #   - Claude reads only inside the checkout: no bare `Read` rule, which
 #     would extend reads to any path. The checkout does hold one token: the
 #     action writes its Claude app token into origin's URL in .git/config
@@ -539,7 +544,9 @@ jobs:
             If anything blocks you, stop and report `blocked`; do not improvise
             a workaround. A blocked run is fixed by a human, not worked around.
 
-          # The whole write surface is the two Edit rules. Both gh rules are
+          # The whole write surface is the two Edit rules, and only under
+          # `--permission-mode default` (header, security model). Not
+          # acceptEdits: it allows an edit to any file. Both gh rules are
           # exact strings with no free text: a prefix would accept `-R <any
           # host>/o/r` and send its query off the runner (header, security
           # model). The issue read being exact also keeps `--comments` (text
@@ -566,6 +573,7 @@ jobs:
           # ID, so it follows the current Haiku without a workflow edit.
           claude_args: |
             --model haiku
+            --permission-mode default
             --allowedTools "Edit(README.md)" "Edit(CHANGELOG.md)" "Bash(gh issue view ${{ github.event.issue.number }} --json title,body)" "Bash(gh pr list --state open --json number,title --limit 200)" "Bash(python3 -m pytest tests/test_readme_devices_order.py -q)" "Bash(python3 tools/check_device_changelog.py new ${{ github.event.issue.number }})" "Bash(python3 tools/check_device_changelog.py existing ${{ github.event.issue.number }})"
             --max-turns 25
             --json-schema '{"type":"object","properties":{"outcome":{"type":"string","enum":["edited","already_covered","blocked"]},"device":{"type":"string"},"row":{"type":"string","enum":["new","existing","none"]},"pr_body":{"type":"string"},"details":{"type":"string"}},"required":["outcome","device","row","pr_body","details"]}'

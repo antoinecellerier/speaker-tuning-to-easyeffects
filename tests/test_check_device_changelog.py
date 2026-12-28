@@ -95,3 +95,10 @@ def test_workflow_allows_the_check_its_prompt_asks_for(row):
                "${{ github.event.issue.number }}")
     assert f"\n                 {command}\n" in WORKFLOW
     assert f'"Bash({command})"' in WORKFLOW
+
+
+def test_workflow_makes_its_allowlist_a_limit():
+    """Without this the action passes auto mode, which can run unlisted
+    commands and edits any file in the checkout."""
+    args = WORKFLOW.split("claude_args: |\n", 1)[1].split("\n\n", 1)[0]
+    assert "\n            --permission-mode default\n" in args
