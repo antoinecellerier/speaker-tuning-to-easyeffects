@@ -501,7 +501,10 @@ def test_hda_controllers_still_list_under_the_pci_driver():
     driver = Path("/sys/bus/pci/drivers/snd_hda_intel")
     bound = (sum(bool(speakers._PCI_ADDRESS_RE.fullmatch(p.name))
                  for p in driver.iterdir()) if driver.is_dir() else 0)
-    devices = [p for p in Path("/sys/bus/pci/devices").iterdir()
+    entries = list(Path("/sys/bus/pci/devices").iterdir())
+    if not entries:
+        pytest.skip("no PCI devices on this machine")
+    devices = [p for p in entries
                if speakers._PCI_ADDRESS_RE.fullmatch(p.name)]
     assert devices, "no PCI device matched the address pattern"
     audio = sum((p / "class").read_text().startswith("0x0403")
