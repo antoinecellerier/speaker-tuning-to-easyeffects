@@ -77,6 +77,53 @@ def test_a_link_from_another_entry_does_not_count():
     assert problems(JUST_CUT, HEAD + fix + RELEASED, "new", 2)
 
 
+FIX = "- A fix\n  ([#9](https://x/issues/9)).\n"
+FILLED = HEAD + ENTRY.replace("- Mark", FIX + "- Mark") + RELEASED
+
+
+def test_appending_beside_other_entries_passes():
+    edited = FILLED.replace(
+        "issues/2)).", "issues/2)),\n  Laptop N\n  ([#3](https://x/issues/3)).")
+    assert problems(FILLED, edited, "new", 3) == []
+
+
+def test_a_new_bullet_below_other_entries_passes():
+    base = HEAD + "### Fixed\n\n" + FIX + "\n" + RELEASED
+    assert problems(base, HEAD + ENTRY + "### Fixed\n\n" + FIX + "\n" + RELEASED,
+                    "new", 2) == []
+
+
+def test_rewrapping_the_bullet_passes():
+    edited = _append(HEAD + ENTRY + RELEASED, 3).replace("Laptop B\n  (", "Laptop B (")
+    assert problems(HEAD + ENTRY + RELEASED, edited, "new", 3) == []
+
+
+@pytest.mark.parametrize("old, new", [
+    ("Laptop B\n  ([#2](https://x/issues/2)).", "Laptop N\n  ([#3](https://x/issues/3))."),
+    ("Laptop B\n", "Laptop C\n"),
+], ids=["device overwritten", "device renamed"])
+def test_a_lost_device_is_refused(old, new):
+    edited = FILLED.replace(old, new)
+    if "[#3]" not in new:
+        edited = edited.replace("issues/2)).", "issues/2)),\n  Laptop N\n  ([#3](https://x/issues/3)).")
+    found = problems(FILLED, edited, "new", 3)
+    assert len(found) == 1 and "lost or changed a device" in found[0]
+
+
+@pytest.mark.parametrize("new", ["", FIX.replace("A fix", "Another fix"), FIX + "- Extra.\n"],
+                         ids=["deleted", "reworded", "added"])
+def test_touching_another_unreleased_entry_is_refused(new):
+    edited = FILLED.replace(FIX, new).replace(
+        "issues/2)).", "issues/2)),\n  Laptop N\n  ([#3](https://x/issues/3)).")
+    found = problems(FILLED, edited, "new", 3)
+    assert len(found) == 1 and "another entry" in found[0]
+
+
+def test_a_second_devices_bullet_is_refused():
+    extra = "- Mark additional tested devices: Laptop N\n  ([#3](https://x/issues/3)).\n"
+    assert problems(FILLED, FILLED.replace(FIX, FIX + extra), "new", 3)
+
+
 def test_existing_row_wants_no_changelog_edit():
     assert problems(JUST_CUT, JUST_CUT, "existing", 2) == []
     assert problems(JUST_CUT, HEAD + ENTRY + RELEASED, "existing", 2)
