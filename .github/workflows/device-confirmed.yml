@@ -16,11 +16,11 @@ name: Mark confirmed device as tested
 #     this YAML — Claude fetches them at runtime via `gh issue view`.
 #   - Claude only edits README.md and CHANGELOG.md and reports what it did.
 #     It has no git or gh write command: the "Open the pull request" step
-#     checks the changed paths and the name, runs the suite, and commits,
-#     pushes and opens the PR itself. Every prefix rule that let Claude do
-#     those had an argument that ran a program or published a file
-#     (`git push --receive-pack`, `git diff --output`, `git commit -F`,
-#     `gh pr create --body-file`).
+#     checks the changed paths, the changelog entry's section and the name,
+#     runs the suite, and commits, pushes and opens the PR itself. Every
+#     prefix rule that let Claude do those had an argument that ran a
+#     program or published a file (`git push --receive-pack`, `git diff
+#     --output`, `git commit -F`, `gh pr create --body-file`).
 #   - Claude reads only inside the checkout: no bare `Read` rule, which
 #     would extend reads to any path. The checkout does hold one token: the
 #     action writes its Claude app token into origin's URL in .git/config
@@ -94,6 +94,9 @@ name: Mark confirmed device as tested
 # the job installs requirements.txt, because tests/conftest.py imports
 # numpy/scipy and the runner's bare python3 cannot collect the file. Dropping
 # either one turns the check into a denial or an ImportError.
+# tools/check_device_changelog.py works the same way: the prompt has the run
+# check its own changelog entry, and "Open the pull request" runs it again as
+# the gate, so an entry in a released section never reaches a PR.
 #
 # Reads need no rule inside the checkout: Claude Code allows the Read tool
 # and a built-in set of read-only shell commands (ls, cat, grep, read-only
@@ -379,9 +382,13 @@ jobs:
               `| … | author |` -> `| … | author, [#N](…/issues/N) |`
             Do NOT edit CHANGELOG.md: a device already in the table is not a
             newly tested one. Run the pytest command from NEW ROW step 1 once
-            as a sanity check. The device name you report is the row's name
-            exactly as README spells it (without the comment), not one
-            re-derived from DMI. Report `row` as "existing".
+            as a sanity check, then exactly this, which fails if
+            CHANGELOG.md changed:
+
+                 python3 tools/check_device_changelog.py existing ${{ github.event.issue.number }}
+
+            The device name you report is the row's name exactly as README
+            spells it (without the comment), not one re-derived from DMI. Report `row` as "existing".
             In the PR body, quote the README row you matched alongside the
             `Vendor`/`Family`/`Product` lines, so a reviewer can check it is
             the same machine. Skip the ThinkPad-letter, regional-name and
@@ -443,14 +450,16 @@ jobs:
                it names, or add the missing comment — and run it again.
 
             2. Add this device to the CHANGELOG.md `## Unreleased` /
-               `### Added` section, per .claude/rules/changelog.md. Find the
-               bullet with:
+               `### Added` section, per .claude/rules/changelog.md. List the
+               headings and the tested-devices bullets with:
 
-                 grep -n 'Mark additional tested devices' CHANGELOG.md
+                 grep -nE '^## |Mark additional tested devices' CHANGELOG.md
 
-               The FIRST hit is the one under `## Unreleased` — that is the
-               one to extend. Later hits sit in released `## vYYYY.MM`
-               sections, which are frozen release history: never edit those.
+               A bullet belongs to the closest `## ` heading above it. Extend
+               the bullet only if that heading is `## Unreleased`. Right
+               after a release there is none there, and the first bullet
+               listed sits in a released `## vYYYY.MM` section. Those are
+               frozen release history: never edit them.
                Keep the existing shape, two lines per device (the name, then
                the `([#N](…))` link), and turn the closing `.` of the last
                entry into `,` as you append:
@@ -460,10 +469,23 @@ jobs:
                  <your device name>
                  ([#N](…/issues/N)).
 
-               If `grep` finds no such bullet under `## Unreleased`, add a
-               new one in that exact form. Follow the word-count/shape rules
-               in .claude/rules/changelog.md and in the comment at the top of
+               If `## Unreleased` has no such bullet, add a new one at the
+               end of its `### Added` section, creating that heading if it is
+               missing too:
+
+                 - Mark additional tested devices: <your device name>
+                   ([#N](…/issues/N)).
+
+               Follow the word-count/shape rules in
+               .claude/rules/changelog.md and in the comment at the top of
                CHANGELOG.md.
+
+               Then verify the entry by running EXACTLY this:
+
+                 python3 tools/check_device_changelog.py new ${{ github.event.issue.number }}
+
+               If it fails, fix what it names and run it again. The workflow
+               runs the same check and opens no PR while it fails.
 
             You may only edit README.md and CHANGELOG.md — no other file.
 
@@ -536,13 +558,15 @@ jobs:
           # keeps fumbling the exact string, the escape hatch is the
           # file-scoped prefix form, "Bash(python3 -m pytest
           # tests/test_readme_devices_order.py:*)" — still one test file.
+          # The two changelog checks are pinned the same way. That script
+          # takes no path and writes nothing.
           #
           # Haiku: the task is one bookkeeping row, and the steps below check
           # its edit and fail the job if it goes wrong. An alias, not a dated
           # ID, so it follows the current Haiku without a workflow edit.
           claude_args: |
             --model haiku
-            --allowedTools "Edit(README.md)" "Edit(CHANGELOG.md)" "Bash(gh issue view ${{ github.event.issue.number }} --json title,body)" "Bash(gh pr list --state open --json number,title --limit 200)" "Bash(python3 -m pytest tests/test_readme_devices_order.py -q)"
+            --allowedTools "Edit(README.md)" "Edit(CHANGELOG.md)" "Bash(gh issue view ${{ github.event.issue.number }} --json title,body)" "Bash(gh pr list --state open --json number,title --limit 200)" "Bash(python3 -m pytest tests/test_readme_devices_order.py -q)" "Bash(python3 tools/check_device_changelog.py new ${{ github.event.issue.number }})" "Bash(python3 tools/check_device_changelog.py existing ${{ github.event.issue.number }})"
             --max-turns 25
             --json-schema '{"type":"object","properties":{"outcome":{"type":"string","enum":["edited","already_covered","blocked"]},"device":{"type":"string"},"row":{"type":"string","enum":["new","existing","none"]},"pr_body":{"type":"string"},"details":{"type":"string"}},"required":["outcome","device","row","pr_body","details"]}'
 
@@ -583,11 +607,12 @@ jobs:
           echo "claim=${claim}" >> "$GITHUB_OUTPUT"
 
       # Claude's edit reaches GitHub only through here. It is checked, not
-      # trusted: only README.md/CHANGELOG.md may differ from master, the name
-      # must pass the charset gate, and the full suite must pass — a PR
-      # opened with GITHUB_TOKEN does not trigger tests.yml, so this run is
-      # its only CI. Claude's text arrives through env vars and a file, never
-      # interpolated into the script.
+      # trusted: only README.md/CHANGELOG.md may differ from master, the
+      # changelog entry must be under Unreleased, the name must pass the
+      # charset gate, and the full suite must pass — a PR opened with
+      # GITHUB_TOKEN does not trigger tests.yml, so this run is its only CI.
+      # Claude's text arrives through env vars and a file, never interpolated
+      # into the script.
       - name: Open the pull request
         id: pr
         # !cancelled(), not always(): a maintainer who cancels a run after
@@ -617,6 +642,8 @@ jobs:
             existing) title="Add #$ISSUE to the $device row" ;;
             *) fail "row must be new or existing, got '$row'" ;;
           esac
+          python3 tools/check_device_changelog.py "$row" "$ISSUE" \
+            || fail "the CHANGELOG.md edit is wrong; the lines above say how"
 
           pytest tests/
 
