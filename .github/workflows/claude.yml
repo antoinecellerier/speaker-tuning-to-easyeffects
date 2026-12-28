@@ -162,10 +162,14 @@ jobs:
           # Appended to the action's own --allowedTools, not replacing it: the
           # CLI merges the two lists. Anything in neither is denied outright —
           # a headless run has nobody to approve a permission prompt.
+          # That holds only outside auto mode, the action's default, where a
+          # safety review may pass a command no rule covers. acceptEdits
+          # keeps file edits working; the last --permission-mode wins.
           # --model takes the alias, not a dated ID, so it follows the current
           # Sonnet without a workflow edit.
           claude_args: |
             --model sonnet
+            --permission-mode acceptEdits
             --allowedTools "${{ steps.refs.outputs.allowed_tools }}"
 
 
