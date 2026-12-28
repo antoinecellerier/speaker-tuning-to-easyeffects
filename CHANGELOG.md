@@ -104,6 +104,8 @@ Versions are date-based (`vYYYY.MM`). Watch this repository on GitHub
 - On FreeBSD, the run now finds your tuning on a mounted Windows partition by
   itself, as on Linux
   ([#178](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/178)).
+- Mark additional tested devices: Microsoft Surface Pro 6
+  ([#196](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/196)).
 
 ## v2026.12 — Initial FreeBSD Support and a Missing-Plugin Check
 
@@ -151,9 +153,7 @@ EasyEffects can't find the plugins its presets need.
   tuning passed by hand
   ([#179](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/179)),
   Lenovo IdeaPad Slim 5 16IRH10 (83HS)
-  ([#194](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/194)),
-  Microsoft Surface Pro 6
-  ([#196](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/196)).
+  ([#194](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/194)).
 
 ## v2026.11.1 — `--help` Works Again on Python 3.15
 
