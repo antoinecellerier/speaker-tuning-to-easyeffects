@@ -151,7 +151,9 @@ EasyEffects can't find the plugins its presets need.
   tuning passed by hand
   ([#179](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/179)),
   Lenovo IdeaPad Slim 5 16IRH10 (83HS)
-  ([#194](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/194)).
+  ([#194](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/194)),
+  Microsoft Surface Pro 6
+  ([#196](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/196)).
 
 ## v2026.11.1 — `--help` Works Again on Python 3.15
 
