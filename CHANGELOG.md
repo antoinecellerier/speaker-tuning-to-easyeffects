@@ -105,7 +105,9 @@ Versions are date-based (`vYYYY.MM`). Watch this repository on GitHub
   itself, as on Linux
   ([#178](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/178)).
 - Mark additional tested devices: Microsoft Surface Pro 6
-  ([#196](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/196)).
+  ([#196](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/196)),
+  ThinkPad P1 Gen 3 (20TJ)
+  ([#198](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/198)).
 
 ## v2026.12 — Initial FreeBSD Support and a Missing-Plugin Check
 
